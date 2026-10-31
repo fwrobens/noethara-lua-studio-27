@@ -1,5 +1,5 @@
-import { motion, useDragControls, useReducedMotion } from "motion/react";
-import { FolderOpen, Grip, Link2, Play, Save, Trash2 } from "lucide-react";
+import { motion, useDragControls } from "motion/react";
+import { FolderOpen, Grip, Link2, Save, Trash2 } from "lucide-react";
 import type { RefObject } from "react";
 
 type ActionDockProps = {
@@ -17,7 +17,6 @@ type ActionDockProps = {
 /** This is a movable UI dock. Connection and execution are simulated, not remote injection. */
 export function ActionDock({ boundsRef, attached, running, canEdit, onRun, onAttach, onImport, onSave, onClear }: ActionDockProps) {
   const dragControls = useDragControls();
-  const reducedMotion = useReducedMotion();
 
   return (
     <motion.div
@@ -31,7 +30,7 @@ export function ActionDock({ boundsRef, attached, running, canEdit, onRun, onAtt
       dragElastic={0}
       whileDrag={{ scale: 1.015, zIndex: 70 }}
       transition={{ type: "spring", stiffness: 420, damping: 36 }}
-      className="nd-dock absolute bottom-5 right-5 z-30 flex max-w-[calc(100%-20px)] items-center gap-1.5 rounded-2xl p-1.5"
+      className="nd-dock absolute bottom-5 right-5 z-30 flex max-w-[calc(100%-20px)] items-center gap-1.5 p-1.5"
     >
       <button
         type="button"
@@ -39,33 +38,32 @@ export function ActionDock({ boundsRef, attached, running, canEdit, onRun, onAtt
         title="Drag to move dock"
         onPointerDown={(event) => dragControls.start(event)}
         onKeyDown={(event) => event.preventDefault()}
-        className="nd-dock-handle grid h-10 w-8 shrink-0 touch-none place-items-center rounded-xl text-muted-foreground hover:bg-accent/60 hover:text-primary"
+        className="nd-dock-handle grid h-10 w-8 shrink-0 touch-none place-items-center text-muted-foreground hover:bg-accent/60 hover:text-primary"
       >
         <Grip className="h-[18px] w-[18px]" />
       </button>
       <span aria-hidden className="nd-dock-divider" />
-      <motion.button
+      <button
         type="button"
         aria-label="Execute demo script"
+        title="Execute demo preview (Ctrl+Enter)"
         onClick={onRun}
         disabled={!canEdit || running}
-        whileHover={reducedMotion ? {} : { y: -1 }}
-        whileTap={reducedMotion ? {} : { scale: 0.96 }}
-        className="nd-dock-run flex h-10 shrink-0 items-center gap-2 rounded-xl px-4 text-[12px] font-semibold disabled:opacity-50"
+        className="nd-dock-run nd-cut-button flex h-10 shrink-0 items-center justify-center px-[21px] text-[12px] font-semibold tracking-[0.035em] disabled:cursor-not-allowed disabled:opacity-55"
       >
-        <Play className="h-3.5 w-3.5 fill-current" />
-        {running ? "Running" : "Execute"}
-      </motion.button>
+        Execute
+      </button>
       <button
         type="button"
         aria-label={attached ? "Detach demo client" : "Attach demo client"}
-        title="Demo connection toggle"
+        title={attached ? "Disconnect demo session" : "Connect demo session"}
+        aria-pressed={attached}
         onClick={onAttach}
-        className={"nd-dock-action nd-attach flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[12px] font-medium " + (attached ? "is-attached" : "")}
+        className={"nd-dock-action nd-attach nd-cut-button flex h-10 shrink-0 items-center justify-center gap-2 px-[15px] text-[12px] font-medium tracking-[0.02em] " + (attached ? "is-attached" : "")}
       >
-        <Link2 className="h-3.5 w-3.5" />
-        <span>{attached ? "Attached" : "Attach"}</span>
-        <span className={"nd-attach-dot " + (attached ? "bg-success" : "bg-muted-foreground/50")} />
+        <Link2 className="h-[14px] w-[14px]" />
+        <span>Attach</span>
+        <span aria-hidden="true" className={"nd-attach-dot " + (attached ? "bg-success" : "bg-muted-foreground/50")} />
       </button>
       <span aria-hidden className="nd-dock-divider" />
       <DockIcon label="Import Lua script" title="Open Lua script from disk" onClick={onImport}>
@@ -97,7 +95,7 @@ function DockIcon({ label, title, onClick, disabled, danger, children }: {
       title={title}
       onClick={onClick}
       disabled={disabled}
-      className={"nd-dock-action grid h-10 w-10 shrink-0 place-items-center rounded-xl disabled:opacity-35 " + (danger ? "nd-dock-danger" : "")}
+      className={"nd-dock-action nd-cut-icon grid h-10 w-10 shrink-0 place-items-center disabled:opacity-35 " + (danger ? "nd-dock-danger" : "")}
     >
       {children}
     </button>
