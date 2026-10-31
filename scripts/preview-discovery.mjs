@@ -25,7 +25,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", error => { errors.push(error.message); console.error("Runtime error:", error.message); });
-  page.on("response", response => { if (/scriptblox\.com\\/api\\/script\\/|robloxscripts\.com\\/api\\/v1\\/scripts/.test(response.url())) console.log("API_RESPONSE", response.status(), response.url()); });
+  page.on("response", response => { const url = response.url(); if (url.includes("scriptblox.com/api/script/") || url.includes("robloxscripts.com/api/v1/scripts")) console.log("API_RESPONSE", response.status(), url); });
   page.on("requestfailed", request => console.log("REQUEST_FAILED", request.failure()?.errorText, request.url()));
   mkdirSync("screenshots", { recursive: true });
 
