@@ -1,0 +1,25 @@
+name: Desktop JavaScript Diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/desktop-diagnostics.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Upgrade npm
+        run: npm install --global npm@latest
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Build desktop JavaScript with source maps
+        run: npm run desktop:build:web -- --sourcemap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Noethara-Desktop-Debug-JS
+          path: dist-desktop/
+          if-no-files-found: error
