@@ -1,111 +1,37 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
-import { ChevronLeft, ChevronRight, Search, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
-import { spring } from "@/components/noethara/DepthTabs";
-import { useSaved } from "@/components/noethara/saved";
-import { TemplateCard } from "@/components/noethara/TemplateCard";
-import { templates, type Template } from "@/components/noethara/templates";
+import { Search, ShieldCheck, KeyRound, Play, Heart, Eye, Rocket, Bookmark, Gamepad2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/noethara/workspace";
-import { cn } from "@/lib/utils";
+import { useSaved } from "@/components/noethara/saved";
+import gameArt from "@/assets/game-world.jpg";
 
 export const Route = createFileRoute("/discover")({
-  head: () => ({
-    meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { title: "Discover Lua templates — Noethara" },
-      { name: "description", content: "Browse a library of reusable Lua templates: utilities, data structures, text tools and algorithms." },
-      { property: "og:title", content: "Discover Lua templates — Noethara" },
-      { property: "og:description", content: "Browse a library of reusable Lua templates and open them in your workspace." },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Discover game scripts — Noethara" }, { name: "description", content: "Explore demo game scripts, filter your collection and open scripts in Noethara Studio." }, { property: "og:title", content: "Discover game scripts — Noethara" }, { property: "og:description", content: "Browse game scripts and bring them into your Lua workspace." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Discover,
 });
-
-const cats = ["All", "Utilities", "Data", "Text", "Algorithms", "Patterns"] as const;
-const PER = 4;
-
+const games = ["Slayers 2", "Murder Mystery 2", "Adopt Me!", "Blox Fruits", "Brookhaven RP"];
+const titles = ["Slayers 2 Hub", "Auto quest runner", "Boss timers", "Fast travel", "Inventory manager", "Session utilities", "Quest tracker", "World explorer", "Player dashboard"];
+const scripts = titles.map((title, i) => ({ id: `game-script-${i}`, title, author: ["@nyxdev", "@orbit", "@mira"][i % 3], game: games[i % games.length], verified: i % 3 !== 1, keyless: i % 2 === 0, views: 12400 - i * 1100, code: `-- ${title} · demo script\nlocal session = { game = "${games[i % games.length]}" }\nprint("${title} ready")\nprint("Demo session initialized")` }));
 function Discover() {
+  const [game, setGame] = useState("Slayers 2");
+  const [gameSearch, setGameSearch] = useState("");
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState<(typeof cats)[number]>("All");
-  const [beginner, setBeginner] = useState(false);
-  const [sort, setSort] = useState<"Popular" | "A–Z">("Popular");
-  const [page, setPage] = useState(0);
+  const [verified, setVerified] = useState(false);
+  const [keyless, setKeyless] = useState(false);
+  const [sort, setSort] = useState("Popular");
+  const [source, setSource] = useState("ScriptBlox · demo");
+  const [favourite, setFavourite] = useState(false);
   const { saved, toggle } = useSaved();
   const ws = useWorkspace();
   const navigate = useNavigate();
-
-  const list = useMemo(() => {
-    let l = templates.filter((t) => (cat === "All" || t.category === cat) && (!beginner || t.level === "Beginner") && (t.title + t.description).toLowerCase().includes(q.toLowerCase()));
-    l = [...l].sort((a, b) => (sort === "Popular" ? b.uses - a.uses : a.title.localeCompare(b.title)));
-    return l;
-  }, [q, cat, beginner, sort]);
-  const pages = Math.max(1, Math.ceil(list.length / PER));
-  const p = Math.min(page, pages - 1);
-
-  const use = (t: Template) => {
-    ws.create("file", null, `${t.title.toLowerCase().replace(/[^a-z]+/g, "-")}.lua`, t.code);
-    navigate({ to: "/" });
-  };
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-4xl font-bold tracking-tight">Discover</h1>
-        <span className="h-0.5 w-10 rounded bg-primary" />
-        <span className="text-sm text-muted-foreground">Template library</span>
-        <label className="ml-auto flex h-10 w-72 items-center gap-2 rounded-xl border border-border bg-panel-deep px-3 text-sm focus-within:ring-2 focus-within:ring-ring">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input value={q} onChange={(e) => (setQ(e.target.value), setPage(0))} placeholder="Search templates" className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
-        </label>
-        <Chip active={beginner} onClick={() => (setBeginner((b) => !b), setPage(0))}>Beginner friendly</Chip>
-        <Chip active={false} onClick={() => setSort((s) => (s === "Popular" ? "A–Z" : "Popular"))}>
-          <TrendingUp className="h-4 w-4" /> {sort}
-        </Chip>
-      </div>
-      <div className="mt-4 flex gap-2">
-        {cats.map((c) => (
-          <button key={c} onClick={() => (setCat(c), setPage(0))} className={cn("relative rounded-lg px-3 py-1.5 text-sm transition-colors", cat === c ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
-            {cat === c && <motion.span layoutId="cat-active" transition={spring} className="absolute inset-0 rounded-lg bg-accent" style={{ boxShadow: "inset 0 -2px 0 var(--primary)" }} />}
-            <span className="relative">{c}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-5 grid flex-1 auto-rows-[200px] grid-cols-1 gap-4 lg:grid-cols-2">
-        <AnimatePresence mode="popLayout">
-          {list.slice(p * PER, p * PER + PER).map((t, i) => (
-            <TemplateCard key={t.id} t={t} index={i} saved={saved.has(t.id)} onSave={() => toggle(t.id)} onUse={() => use(t)} />
-          ))}
-        </AnimatePresence>
-        {list.length === 0 && <p className="col-span-full text-center text-muted-foreground">No templates match your filters.</p>}
-      </div>
-
-      <div className="mt-6 flex items-center justify-center gap-6">
-        <PagerBtn label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}><ChevronLeft className="h-4 w-4" /></PagerBtn>
-        <span className="font-mono text-sm tabular-nums">{String(p + 1).padStart(2, "0")} / {String(pages).padStart(2, "0")}</span>
-        <PagerBtn label="Next page" disabled={p >= pages - 1} onClick={() => setPage(p + 1)}><ChevronRight className="h-4 w-4" /></PagerBtn>
-      </div>
-    </div>
-  );
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <motion.button whileHover={{ y: -2 }} whileTap={{ y: 1, scale: 0.96 }} transition={spring} onClick={onClick}
-      className={cn("flex h-10 items-center gap-2 rounded-xl border px-4 text-sm", active ? "border-primary/60 bg-primary/15 text-primary" : "border-border bg-secondary")}
-      style={{ boxShadow: "var(--shadow-lift)" }}>
-      {children}
-    </motion.button>
-  );
-}
-
-function PagerBtn({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <motion.button aria-label={label} disabled={disabled} onClick={onClick} whileHover={disabled ? {} : { y: -2 }} whileTap={disabled ? {} : { y: 1 }} transition={spring}
-      className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-secondary disabled:opacity-40" style={{ boxShadow: "var(--shadow-lift)" }}>
-      {children}
-    </motion.button>
-  );
+  const list = useMemo(() => scripts.filter(s => (game === "All games" || s.game === game) && (!verified || s.verified) && (!keyless || s.keyless) && s.title.toLowerCase().includes(q.toLowerCase()) && (source !== "Saved" || saved.has(s.id))).sort((a,b) => sort === "A–Z" ? a.title.localeCompare(b.title) : sort === "Newest" ? b.id.localeCompare(a.id) : b.views - a.views), [game,q,verified,keyless,sort,source,saved]);
+  return <div className="hub-layout">
+    <aside className="hub-rail"><h2 className="mb-4 flex items-center gap-2 text-sm font-semibold"><Gamepad2 className="h-4 w-4 text-primary"/>Your games</h2><label className="mb-4 flex items-center gap-2 rounded-md border border-border px-2 py-2"><Search className="h-4 w-4 text-muted-foreground"/><input aria-label="Search games" placeholder="Search games" value={gameSearch} onChange={e=>setGameSearch(e.target.value)} className="w-full min-w-0 bg-transparent text-xs outline-none"/></label><div className="rail-items space-y-1">{["All games",...games].filter(g=>g.toLowerCase().includes(gameSearch.toLowerCase())).map((g,i)=><Button key={g} variant={game===g?"secondary":"ghost"} className="h-11 w-full justify-start px-2" onClick={()=>setGame(g)}><span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-primary">{i===0?<Gamepad2/>:g.slice(0,2)}</span><span className="truncate text-xs">{g}</span>{g==="All games"&&<span className="ml-auto text-muted-foreground">5</span>}</Button>)}</div><p className="mt-6 text-xs text-muted-foreground">Demo collection</p></aside>
+    <main className="hub-content"><div className="mb-4 flex items-center justify-between"><h1 className="text-2xl font-semibold">Discover</h1><span className="text-xs text-muted-foreground">Scripts / {game}</span></div>
+      <section className="game-hero"><img src={gameArt} alt="Block-style fantasy game village with mountains and bamboo" width={1536} height={768}/><div><span className="text-xs">GAME COLLECTION</span><h2 className="mb-3 mt-1 text-3xl font-semibold">{game}</h2><div className="flex flex-wrap items-center gap-3 text-xs"><span>{favourite?"Saved":"1.2M favourites"}</span><span>{scripts.filter(s=>game==="All games"||s.game===game).length} scripts</span><span>18k playing · demo</span><span className="ml-auto flex gap-2"><Button variant="secondary" size="sm" asChild><a href={`https://www.roblox.com/discover/?Keyword=${encodeURIComponent(game)}`} target="_blank" rel="noreferrer"><Rocket/>Join</a></Button><Button variant="secondary" size="icon" aria-label="Favourite game" aria-pressed={favourite} onClick={()=>setFavourite(!favourite)}><Heart className={favourite?"fill-primary text-primary":""}/></Button></span></div></div></section>
+      <div className="my-5 flex flex-wrap items-center gap-2"><label className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-panel-deep px-3 py-2"><Search className="h-4 w-4 text-muted-foreground"/><input aria-label="Find scripts" placeholder="Find scripts" value={q} onChange={e=>setQ(e.target.value)} className="min-w-0 w-full bg-transparent text-sm outline-none"/></label><Button variant={verified?"secondary":"outline"} aria-pressed={verified} onClick={()=>setVerified(!verified)}><ShieldCheck/>Verified only</Button><Button variant={keyless?"secondary":"outline"} aria-pressed={keyless} onClick={()=>setKeyless(!keyless)}><KeyRound/>Keyless</Button><select aria-label="Script source" value={source} onChange={e=>setSource(e.target.value)} className="h-9 rounded-md border border-border bg-panel px-2 text-xs"><option>ScriptBlox · demo</option><option>Saved</option></select><select aria-label="Sort scripts" value={sort} onChange={e=>setSort(e.target.value)} className="h-9 rounded-md border border-border bg-panel px-2 text-xs"><option>Popular</option><option>Newest</option><option>A–Z</option></select></div>
+      <div className="mb-3 flex justify-between text-xs text-muted-foreground"><span>{list.length} scripts</span><span>Demo scripts · not a live ScriptBlox feed</span></div>
+      <div className="script-grid">{list.map((s,i)=><article key={s.id} className="overflow-hidden rounded-lg border border-border bg-card"><div className="relative h-32 overflow-hidden"><img src={gameArt} alt="Fantasy game world" loading="lazy" width={1536} height={768} className="h-full w-full object-cover"/><span className="absolute bottom-2 left-2 rounded bg-panel px-2 py-1 text-xs">{s.game}</span></div><div className="p-4"><div className="flex items-start justify-between gap-2"><h3 className="text-base font-semibold">{s.title}</h3><Button variant="ghost" size="icon" aria-label={`Save ${s.title}`} aria-pressed={saved.has(s.id)} onClick={()=>toggle(s.id)}><Bookmark className={saved.has(s.id)?"fill-primary text-primary":"text-muted-foreground"}/></Button></div><p className="text-xs text-muted-foreground">{s.author} · {i+1}h ago</p><p className="mt-3 text-sm text-muted-foreground">A ready-to-open Lua workspace for {s.title.toLowerCase()}.</p><div className="my-3 flex gap-3 text-xs">{s.verified&&<span className="flex items-center gap-1 text-success"><ShieldCheck className="h-3 w-3"/>Verified · demo</span>}{s.keyless&&<span className="text-primary">Keyless</span>}</div><div className="flex items-center justify-between"><span className="flex items-center gap-1 text-xs text-muted-foreground"><Eye className="h-3 w-3"/>{(s.views/1000).toFixed(1)}k</span><Button size="sm" onClick={()=>{ws.create("file",null,s.title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".lua",s.code);ws.log(`Opened ${s.title} in Studio (demo)`,"info");navigate({to:"/"});}}><Play/>Execute</Button></div></div></article>)}</div>{list.length===0&&<p className="py-12 text-center text-muted-foreground">No scripts match your filters.</p>}
+    </main></div>;
 }
