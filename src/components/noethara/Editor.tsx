@@ -20,10 +20,16 @@ function highlight(line: string, key: number): ReactNode {
   return out;
 }
 
-export function Editor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function Editor({ value, onChange, onCursorChange }: { value: string; onChange: (v: string) => void; onCursorChange?: (line: number, col: number) => void }) {
   const pre = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const lines = value.split("\n");
+  const updateCursor = (textarea: HTMLTextAreaElement) => {
+    if (!onCursorChange) return;
+    const preceding = textarea.value.slice(0, textarea.selectionStart);
+    const parts = preceding.split("\n");
+    onCursorChange(parts.length, (parts[parts.length - 1] ?? "").length + 1);
+  };
   const cls = "m-0 whitespace-pre p-4 font-mono text-[13.5px] leading-6";
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -38,7 +44,10 @@ export function Editor({ value, onChange }: { value: string; onChange: (v: strin
           aria-label="Code editor"
           spellCheck={false}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => { onChange(e.target.value); updateCursor(e.currentTarget); }}
+          onClick={(e) => updateCursor(e.currentTarget)}
+          onKeyUp={(e) => updateCursor(e.currentTarget)}
+          onSelect={(e) => updateCursor(e.currentTarget)}
           onScroll={(e) => {
             const t = e.currentTarget;
             if (pre.current) (pre.current.scrollTop = t.scrollTop), (pre.current.scrollLeft = t.scrollLeft);
