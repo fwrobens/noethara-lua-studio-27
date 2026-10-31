@@ -492,3 +492,79 @@ body { background-image: none; }
     padding-inline: 11px;
   }
 }
+
+
+/* Cut-edge depth restoration: keep the cut on the inner panel and cast
+   the outer shadow from an un-clipped wrapper so the corners stay crisp. */
+.nd-panel-shadow {
+  min-width: 0;
+  filter:
+    drop-shadow(0 15px 20px oklch(0 0 0 / 50%))
+    drop-shadow(0 3px 5px oklch(0 0 0 / 43%));
+}
+.nd-sidebar-frame { width: 232px; }
+.nd-sidebar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 20px) 0,
+    100% 20px,
+    100% calc(100% - 19px),
+    calc(100% - 19px) 100%,
+    0 100%
+  );
+}
+.nd-editor-shell {
+  border-radius: 0;
+  clip-path: polygon(
+    20px 0,
+    100% 0,
+    100% 100%,
+    17px 100%,
+    0 calc(100% - 17px),
+    0 20px
+  );
+}
+.nd-console-shell {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  clip-path: polygon(
+    19px 0,
+    calc(100% - 18px) 0,
+    100% 18px,
+    100% 100%,
+    0 100%,
+    0 19px
+  );
+}
+.nd-editor-header {
+  padding-left: 20px;
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--panel) 94%, var(--foreground)),
+    var(--panel));
+}
+.nd-console-header {
+  padding-left: 22px;
+}
+.nd-sidebar-frame,
+.nd-editor-frame,
+.nd-console-frame {
+  will-change: filter;
+}
+@media (max-width: 1100px) {
+  .nd-sidebar-frame { width: 205px; }
+  .nd-sidebar { width: 100%; }
+}
+@media (max-width: 840px) {
+  .nd-sidebar-frame { width: 170px; }
+  .nd-sidebar { width: 100%; }
+  .nd-console-frame { height: 190px; }
+  .nd-console-shell { height: 100%; }
+}
+@media (max-width: 620px) {
+  .nd-sidebar-frame { width: 145px; }
+  .nd-sidebar { width: 100%; }
+}
