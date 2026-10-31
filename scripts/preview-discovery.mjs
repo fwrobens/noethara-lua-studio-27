@@ -25,31 +25,37 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", error => { errors.push(error.message); console.error("Runtime error:", error.message); });
+  page.on("response", response => { if (/scriptblox\.com\\/api\\/script\\/|robloxscripts\.com\\/api\\/v1\\/scripts/.test(response.url())) console.log("API_RESPONSE", response.status(), response.url()); });
+  page.on("requestfailed", request => console.log("REQUEST_FAILED", request.failure()?.errorText, request.url()));
   mkdirSync("screenshots", { recursive: true });
 
   await page.goto(origin, { waitUntil: "networkidle" });
   await page.getByRole("tab", { name: "Discover", exact: true }).click();
   await page.getByRole("heading", { name: "Discover scripts" }).waitFor();
-  await page.locator(".nd-discover-card").first().waitFor({ timeout: 30000 });
+  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 30000 });
   assert.ok(!(await page.getByRole("alert").count()), "ScriptBlox API returned an error");
   await page.screenshot({ path: "screenshots/noethara-discover-scriptblox.png", fullPage: true, animations: "disabled" });
   console.log("PASS ScriptBlox live feed");
 
   await page.getByRole("combobox", { name: "Script source" }).selectOption("robloxscripts");
-  await page.locator(".nd-discover-card").first().waitFor({ timeout: 30000 });
+  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 30000 });
   assert.ok(!(await page.getByRole("alert").count()), "RobloxScripts API returned an error");
   await page.screenshot({ path: "screenshots/noethara-discover-robloxscripts.png", fullPage: true, animations: "disabled" });
   console.log("PASS RobloxScripts live feed and source switch");
 
+  console.log("ABOUT_TO_SEARCH", await page.locator('input[aria-label="Find scripts"]').evaluate(node => ({visible: !!node.getClientRects().length, bounds: node.getBoundingClientRect().toJSON()})));
+  await page.locator('input[aria-label="Find scripts"]').fill("blox fruits", { timeout: 10000 });
+  await page.waitForTimeout(620);
+  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
+  console.log("PASS debounced search");
+  await page.locator('input[aria-label="Find scripts"]').fill("");
+  await page.waitForTimeout(620);
+  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
+
   await page.getByRole("button", { name: "Next page" }).click();
   await page.getByText("Page 2 of", { exact: false }).waitFor({ timeout: 25000 });
-  await page.locator(".nd-discover-card").first().waitFor({ timeout: 25000 });
+  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
   console.log("PASS live page navigation");
-
-  await page.getByRole("textbox", { name: "Find scripts" }).fill("blox fruits");
-  await page.waitForTimeout(500);
-  await page.locator(".nd-discover-card").first().waitFor({ timeout: 25000 });
-  console.log("PASS debounced search");
 
   await page.getByRole("button", { name: "View script" }).first().click();
   await page.getByRole("dialog", { name: /^Script details/ }).waitFor();
