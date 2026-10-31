@@ -243,3 +243,560 @@ body { background-image: none; }
 .theme-preview .mini-code i:nth-child(2n) { background: var(--primary); width: 70%; }
 @media (max-width: 1100px) { .script-grid, .theme-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .studio-bottom { flex-wrap: wrap; } .studio-bottom > .float-card:first-child { flex-basis: 100%; } }
 @media (max-width: 767px) { .hub-layout { display: flex; flex-direction: column; } .hub-rail { flex-shrink: 0; padding: 8px; max-height: 140px; border-right: 0; border-bottom: 1px solid var(--border); } .hub-rail .rail-items { display: flex; overflow-x: auto; gap: 4px; } .hub-rail .rail-items > * { flex-shrink: 0; width: auto; } .hub-content { padding: 12px; } .script-grid, .theme-grid { grid-template-columns: 1fr; } .game-hero { min-height: 200px; padding: 16px; } .studio-tree { height: 100px; } .studio-layout { overflow-y: auto; } .studio-main { flex: none; height: 320px; } .studio-bottom .session-status { display: flex; } .studio-bottom > .float-card:last-child > div > div { flex-wrap: wrap; } }
+
+
+/* Noethara workbench preview: native-height explorer and stacked editor/console. */
+.nd-workbench {
+  min-height: 0;
+  --dock-stroke: color-mix(in oklab, var(--primary) 16%, var(--border));
+}
+.nd-sidebar, .nd-editor-shell, .nd-console-shell {
+  box-shadow: var(--shadow-lift), inset 0 1px 0 color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+.nd-sidebar {
+  background: linear-gradient(155deg, color-mix(in oklab, var(--panel) 98%, var(--primary)), var(--panel) 48%);
+}
+.nd-sidebar aside { min-height: 0; }
+.nd-editor-header {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.nd-file-tabs { scrollbar-width: none; }
+.nd-file-tabs::-webkit-scrollbar { display: none; }
+.nd-editor-stage {
+  background: radial-gradient(ellipse at 55% 110%, color-mix(in oklab, var(--primary) 3%, transparent), transparent 70%), var(--panel-deep);
+}
+.nd-attachment-status {
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 65%, transparent);
+  white-space: nowrap;
+}
+.nd-attachment-status.is-attached {
+  color: var(--success);
+  border-color: color-mix(in oklab, var(--success) 25%, transparent);
+  background: color-mix(in oklab, var(--success) 8%, var(--panel));
+}
+.nd-dock {
+  background: color-mix(in oklab, var(--panel) 94%, transparent);
+  border: 1px solid var(--dock-stroke);
+  box-shadow:
+    0 18px 40px -11px oklch(0 0 0 / 55%),
+    0 0 30px -20px var(--primary),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  user-select: none;
+}
+.nd-dock-handle { cursor: grab; }
+.nd-dock-handle:active { cursor: grabbing; }
+.nd-dock-divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+.nd-dock-run {
+  background: var(--gradient-primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 3px 15px -7px var(--primary), inset 0 1px 0 color-mix(in oklab, var(--foreground) 20%, transparent);
+  transition: filter .18s ease, box-shadow .18s ease;
+}
+.nd-dock-run:hover {
+  filter: brightness(1.08);
+  box-shadow: var(--glow), 0 4px 18px -7px var(--primary);
+}
+.nd-dock-action {
+  background: color-mix(in oklab, var(--secondary) 72%, transparent);
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.nd-dock-action:hover {
+  background: var(--accent);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.nd-attach.is-attached {
+  color: var(--success);
+  background: color-mix(in oklab, var(--success) 9%, var(--panel));
+  border-color: color-mix(in oklab, var(--success) 20%, transparent);
+}
+.nd-attach-dot { width: 6px; height: 6px; border-radius: 999px; }
+.nd-dock-danger:hover {
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 12%, var(--panel));
+}
+.nd-console-shell { background: var(--panel); }
+.nd-console-header { background: color-mix(in oklab, var(--panel) 90%, var(--panel-deep)); }
+.nd-select-wrap {
+  display: flex; align-items: center; gap: 3px; padding: 0 9px;
+  height: 30px; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--muted-foreground); background: var(--secondary);
+}
+.nd-select-wrap select {
+  max-width: 112px; min-width: 76px;
+  appearance: none; outline: none;
+  font-size: 11px; color: var(--foreground);
+  background: transparent; cursor: pointer;
+}
+.nd-select-wrap option { background: var(--panel); color: var(--foreground); }
+.nd-console-output {
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--primary) 2%, transparent), transparent 35%);
+}
+.nd-console-output > div { min-height: 20px; }
+@media (max-width: 1100px) {
+  .nd-sidebar { width: 205px; }
+  .nd-console-header { gap: 6px; padding-inline: 10px; }
+  .nd-console-tools { gap: 5px; }
+  .nd-dock { gap: 3px; }
+  .nd-dock-action { padding-inline: 9px; }
+  .nd-editor-meta { gap: 6px; padding-left: 5px; }
+}
+@media (max-width: 840px) {
+  .nd-workbench { gap: 8px; padding-inline: 8px; padding-bottom: 8px; }
+  .nd-right { gap: 8px; }
+  .nd-sidebar { width: 170px; }
+  .nd-editor-meta { font-size: 10px; gap: 5px; }
+  .nd-attachment-status { padding-inline: 5px; }
+  .nd-dock { right: 10px; bottom: 10px; padding: 4px; gap: 2px; }
+  .nd-dock-handle { width: 23px; height: 34px; }
+  .nd-dock-run { height: 34px; padding-inline: 8px; }
+  .nd-dock-action { height: 34px; padding-inline: 7px; }
+  .nd-dock-action[aria-label="Import Lua script"],
+  .nd-dock-action[aria-label="Save Lua script"],
+  .nd-dock-action[aria-label="Clear editor"] { width: 32px; }
+  .nd-console-tools .nd-select-wrap:first-of-type { display: none; }
+  .nd-console-shell { height: 190px; }
+}
+@media (max-width: 620px) {
+  .nd-sidebar { width: 145px; }
+  .nd-console-tools .nd-select-wrap { display: none; }
+  .nd-editor-meta > span:first-child { display: none; }
+}
+
+
+/* Original Noethara signature — angular panels and a chamfered floating dock.
+   All edges and colors follow the active theme tokens. */
+.nd-sidebar,
+.nd-editor-shell,
+.nd-console-shell {
+  border-radius: 0;
+}
+.nd-sidebar {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 19px), calc(100% - 19px) 100%, 0 100%);
+}
+.nd-editor-shell {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 17px 100%, 0 calc(100% - 17px));
+}
+.nd-console-shell {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+.nd-editor-header {
+  border-top: 1px solid color-mix(in oklab, var(--primary) 10%, var(--border));
+}
+.nd-dock {
+  border: 0;
+  border-radius: 0;
+  isolation: isolate;
+  padding: 7px 10px;
+  gap: 8px;
+  overflow: hidden;
+  clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--primary) 38%, var(--panel)),
+    color-mix(in oklab, var(--primary) 13%, var(--border)) 55%,
+    color-mix(in oklab, var(--primary) 27%, var(--panel)));
+  box-shadow: 0 14px 40px -12px oklch(0 0 0 / 58%);
+}
+.nd-dock::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  pointer-events: none;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  background: linear-gradient(130deg,
+    color-mix(in oklab, var(--panel) 94%, var(--primary)),
+    color-mix(in oklab, var(--panel-deep) 88%, var(--panel)));
+}
+.nd-dock > * {
+  position: relative;
+  z-index: 1;
+}
+.nd-dock-handle {
+  border-radius: 0;
+  width: 27px;
+  color: color-mix(in oklab, var(--muted-foreground) 75%, var(--primary));
+}
+.nd-dock-divider {
+  height: 19px;
+  background: color-mix(in oklab, var(--primary) 10%, var(--border));
+}
+.nd-cut-button {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.nd-dock-run {
+  background: linear-gradient(112deg,
+    color-mix(in oklab, var(--primary) 24%, var(--panel)),
+    color-mix(in oklab, var(--primary) 13%, var(--panel-deep)));
+  color: var(--foreground);
+  border: 1px solid color-mix(in oklab, var(--primary) 40%, var(--border));
+  box-shadow: inset 2px 0 0 color-mix(in oklab, var(--primary) 85%, transparent);
+  transition: background-color .16s ease, color .16s ease;
+}
+.nd-dock-run:hover:not(:disabled) {
+  filter: none;
+  background: linear-gradient(112deg,
+    color-mix(in oklab, var(--primary) 34%, var(--panel)),
+    color-mix(in oklab, var(--primary) 18%, var(--panel-deep)));
+  box-shadow: inset 2px 0 0 var(--primary);
+  color: var(--foreground);
+}
+.nd-dock-run:active:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 31%, var(--panel));
+}
+.nd-attach {
+  background: color-mix(in oklab, var(--secondary) 37%, var(--panel));
+  border: 1px solid color-mix(in oklab, var(--border) 86%, transparent);
+  color: var(--muted-foreground);
+}
+.nd-attach:hover {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--accent) 40%, var(--panel));
+  border-color: color-mix(in oklab, var(--primary) 20%, var(--border));
+}
+.nd-attach.is-attached {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--success) 5%, var(--panel));
+  border-color: color-mix(in oklab, var(--success) 24%, var(--border));
+}
+.nd-attach.is-attached .nd-attach-dot {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 12%, transparent);
+}
+.nd-cut-icon {
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: color-mix(in oklab, var(--secondary) 48%, var(--panel));
+}
+.nd-dock .nd-dock-action:focus-visible,
+.nd-dock .nd-dock-run:focus-visible,
+.nd-dock .nd-dock-handle:focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: -2px;
+}
+@media (max-width: 840px) {
+  .nd-dock {
+    gap: 4px;
+    padding: 5px 8px;
+  }
+  .nd-dock-run {
+    padding-inline: 13px;
+  }
+  .nd-attach {
+    padding-inline: 11px;
+  }
+}
+
+
+/* Cut-edge depth restoration: keep the cut on the inner panel and cast
+   the outer shadow from an un-clipped wrapper so the corners stay crisp. */
+.nd-panel-shadow {
+  min-width: 0;
+  filter:
+    drop-shadow(0 15px 20px oklch(0 0 0 / 50%))
+    drop-shadow(0 3px 5px oklch(0 0 0 / 43%));
+}
+.nd-sidebar-frame { width: 232px; }
+.nd-sidebar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 20px) 0,
+    100% 20px,
+    100% calc(100% - 19px),
+    calc(100% - 19px) 100%,
+    0 100%
+  );
+}
+.nd-editor-shell {
+  border-radius: 0;
+  clip-path: polygon(
+    20px 0,
+    100% 0,
+    100% 100%,
+    17px 100%,
+    0 calc(100% - 17px),
+    0 20px
+  );
+}
+.nd-console-shell {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  clip-path: polygon(
+    19px 0,
+    calc(100% - 18px) 0,
+    100% 18px,
+    100% 100%,
+    0 100%,
+    0 19px
+  );
+}
+.nd-editor-header {
+  padding-left: 20px;
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--panel) 94%, var(--foreground)),
+    var(--panel));
+}
+.nd-console-header {
+  padding-left: 22px;
+}
+.nd-sidebar-frame,
+.nd-editor-frame,
+.nd-console-frame {
+  will-change: filter;
+}
+@media (max-width: 1100px) {
+  .nd-sidebar-frame { width: 205px; }
+  .nd-sidebar { width: 100%; }
+}
+@media (max-width: 840px) {
+  .nd-sidebar-frame { width: 170px; }
+  .nd-sidebar { width: 100%; }
+  .nd-console-frame { height: 190px; }
+  .nd-console-shell { height: 100%; }
+}
+@media (max-width: 620px) {
+  .nd-sidebar-frame { width: 145px; }
+  .nd-sidebar { width: 100%; }
+}
+
+
+/* Discovery: real API listings — shares Noethara's cut-angle, elevated visual language. */
+.nd-discover-root { min-height: 0; background: var(--background); }
+.nd-discover-sidebar { background: color-mix(in oklab, var(--panel) 94%, var(--background)); }
+.nd-discover-main { padding-top: 18px; }
+.nd-discover-game {
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-game.is-active {
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 11%, var(--panel));
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.nd-discover-game.is-active > span:first-child {
+  background: color-mix(in oklab, var(--primary) 13%, var(--secondary));
+  border-color: color-mix(in oklab, var(--primary) 38%, var(--border));
+}
+.nd-discover-live,
+.nd-discover-square,
+.nd-discover-select,
+.nd-discover-search,
+.nd-discover-filter {
+  background: color-mix(in oklab, var(--panel) 88%, var(--panel-deep));
+  border-color: color-mix(in oklab, var(--border) 88%, var(--primary));
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-square { border: 1px solid var(--border); }
+.nd-discover-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  transition: background .2s ease, color .2s ease;
+}
+.nd-discover-filter:hover { color: var(--foreground); background: var(--accent); }
+.nd-discover-filter.is-active {
+  color: var(--primary);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  background: color-mix(in oklab, var(--primary) 11%, var(--panel));
+}
+.nd-discover-hero {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 19px), calc(100% - 19px) 100%, 0 100%);
+  background: var(--panel);
+  border-top: 1px solid color-mix(in oklab, var(--primary) 23%, var(--border));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.nd-discover-hero-mask {
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--panel-deep) 96%, transparent), color-mix(in oklab, var(--panel-deep) 46%, transparent)),
+    linear-gradient(0deg, var(--panel-deep), transparent 100%);
+}
+.nd-discover-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.nd-discover-card {
+  position: relative;
+  background: var(--panel);
+  min-width: 0;
+  border-radius: 0;
+  box-shadow: var(--shadow-lift);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+.nd-discover-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  background: color-mix(in oklab, var(--panel) 98%, var(--primary));
+}
+.nd-discover-thumb {
+  background:
+    radial-gradient(circle at 75% 15%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--panel), var(--panel-deep));
+}
+.nd-discover-card-action {
+  background: color-mix(in oklab, var(--primary) 10%, var(--panel));
+  border-left: 2px solid color-mix(in oklab, var(--primary) 65%, transparent);
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-empty { background: var(--panel); border-radius: 0; }
+.nd-discover-dialog {
+  background: var(--panel);
+  border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  box-shadow: 0 28px 75px oklch(0 0 0 / 70%), 0 0 35px -25px var(--primary);
+}
+.nd-discover-code {
+  white-space: pre;
+  tab-size: 4;
+  color: var(--foreground);
+  background: var(--panel-deep);
+  border-left: 2px solid color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+.nd-discover-select select option {
+  background: var(--panel);
+  color: var(--foreground);
+}
+@media (max-width: 1270px) {
+  .nd-discover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 840px) {
+  .nd-discover-main { padding: 14px; }
+  .nd-discover-grid { gap: 10px; }
+  .nd-discover-hero > div { min-height: 155px; padding: 18px; }
+  .nd-discover-hero h2 { font-size: 23px; }
+}
+@media (max-width: 767px) {
+  .nd-discover-sidebar { padding: 10px; max-height: 152px; }
+  .nd-discover-sidebar > h2 { margin-bottom: 7px; }
+  .nd-discover-sidebar > label { margin-bottom: 7px; }
+  .nd-discover-sidebar > div:last-child { display: none; }
+  .nd-discover-grid { grid-template-columns: 1fr; }
+  .nd-discover-hero > div { min-height: 140px; }
+  .nd-discover-toolbar > label { flex: 1 1 150px; }
+}
+
+
+/* Script preview: dense pop-up with raised metric cards and clean native controls. */
+.nd-detail-dialog {
+  border-color: color-mix(in oklab, var(--primary) 14%, var(--border));
+  background: color-mix(in oklab, var(--panel) 94%, var(--panel-deep));
+  box-shadow:
+    0 27px 85px -18px oklch(0 0 0 / 80%),
+    0 7px 32px -12px oklch(0 0 0 / 58%),
+    0 0 32px -25px var(--primary),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+.nd-detail-header {
+  background: linear-gradient(
+    120deg,
+    color-mix(in oklab, var(--panel) 97%, var(--primary)),
+    var(--panel) 75%
+  );
+}
+.nd-detail-avatar {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  box-shadow: 0 5px 12px oklch(0 0 0 / 38%);
+}
+.nd-detail-tag {
+  display: inline-flex;
+  min-height: 21px;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid color-mix(in oklab, var(--border) 88%, var(--primary));
+  background: color-mix(in oklab, var(--panel-deep) 75%, var(--panel));
+  padding: 3px 8px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.1;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.nd-detail-provider {
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 14%, var(--panel-deep));
+}
+.nd-detail-close {
+  background: color-mix(in oklab, var(--panel-deep) 65%, var(--panel));
+  transition: border-color .15s ease, color .15s ease;
+}
+.nd-detail-close:hover { border-color: var(--primary); }
+.nd-detail-stats .nd-detail-stat {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--secondary) 68%, var(--panel)),
+    var(--panel-deep)
+  );
+  box-shadow:
+    0 8px 15px -10px oklch(0 0 0 / 58%),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+.nd-detail-topic {
+  border-bottom: 1px solid color-mix(in oklab, var(--primary) 25%, var(--border));
+  background: color-mix(in oklab, var(--secondary) 55%, var(--panel));
+  padding: 3px 7px;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 10px;
+}
+.nd-detail-source {
+  background: var(--panel-deep);
+  box-shadow: inset 0 2px 8px -5px oklch(0 0 0 / 70%);
+}
+.nd-detail-sourcebar {
+  background: color-mix(in oklab, var(--panel) 76%, var(--panel-deep));
+}
+.nd-detail-code {
+  min-width: 0;
+  white-space: pre;
+  scrollbar-width: thin;
+}
+.nd-detail-copy {
+  background: color-mix(in oklab, var(--secondary) 70%, var(--panel));
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.nd-detail-copy:hover { background: var(--accent); }
+.nd-detail-footer {
+  background: color-mix(in oklab, var(--panel) 80%, var(--panel-deep));
+}
+.nd-detail-open {
+  background: var(--primary);
+  box-shadow: 0 6px 18px -8px var(--primary);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.nd-detail-open:hover { filter: brightness(1.08); }
+.nd-detail-preview {
+  background: color-mix(in oklab, var(--secondary) 52%, var(--panel));
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-card-execute {
+  border: 1px solid color-mix(in oklab, var(--primary) 25%, var(--border));
+  background: color-mix(in oklab, var(--primary) 9%, var(--panel-deep));
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.nd-discover-card-execute:hover {
+  background: color-mix(in oklab, var(--primary) 16%, var(--panel));
+}
+@media (max-width: 520px) {
+  .nd-detail-dialog { max-height: 92vh; }
+  .nd-detail-header { padding-inline: 14px; }
+  .nd-detail-stat { padding-inline: 7px; }
+  .nd-detail-stats { gap: 5px; }
+  .nd-detail-stats strong { font-size: 13px; }
+  .nd-detail-stats span { font-size: 9px; }
+  .nd-detail-avatar { width: 52px; height: 52px; }
+  .nd-detail-footer { padding-inline: 12px; }
+}

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type Node = { id: string; name: string; type: "file" | "folder"; parentId: string | null; content?: string | undefined };
-export type LogLine = { id: number; time: string; text: string; kind: "out" | "info" | "error" };
+export type LogLine = { id: number; time: string; text: string; kind: "out" | "info" | "warn" | "error" };
 
 const welcome = `-- Noethara workspace configuration
 local workspace = {
