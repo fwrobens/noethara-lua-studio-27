@@ -1,6 +1,13 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { Minus, Square, X } from "lucide-react";
 import { useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
+const desktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const windowAction = async (action: "minimize" | "toggleMaximize" | "close") => {
+  if (!desktop) return;
+  try { await getCurrentWindow()[action](); } catch (error) { console.error("Window action failed:", error); }
+};
 import { DepthTab } from "./DepthTabs";
 import { themes, useTheme } from "./theme";
 import { DiscoverIcon, LibraryIcon, LogoMark, StudioIcon } from "./icons";
@@ -17,7 +24,7 @@ export function TopNav() {
   const [theme, setTheme] = useTheme();
   const [open, setOpen] = useState(false);
   return (
-    <header className="relative flex h-16 items-center px-5">
+    <header className="relative flex h-16 items-center px-5" onMouseDown={(event) => { if (desktop && event.target === event.currentTarget) getCurrentWindow().startDragging().catch(console.error); }}>
       <Link to="/" className="flex items-center gap-3 text-foreground">
         <LogoMark size={34} className="text-primary" />
         <span className="text-xl font-light tracking-[0.2em]">noethara</span>
@@ -54,9 +61,9 @@ export function TopNav() {
           )}
         </div>
         <div className="h-6 w-px bg-border" />
-        <Minus className="h-4 w-4" />
-        <Square className="h-3.5 w-3.5" />
-        <X className="h-4 w-4" />
+        <button type="button" aria-label="Minimize window" onClick={() => windowAction("minimize")} className="rounded-lg p-2 hover:bg-accent"><Minus className="h-4 w-4" /></button>
+        <button type="button" aria-label="Maximize window" onClick={() => windowAction("toggleMaximize")} className="rounded-lg p-2 hover:bg-accent"><Square className="h-3.5 w-3.5" /></button>
+        <button type="button" aria-label="Close window" onClick={() => windowAction("close")} className="rounded-lg p-2 hover:bg-destructive/20 hover:text-destructive"><X className="h-4 w-4" /></button>
       </div>
     </header>
   );
