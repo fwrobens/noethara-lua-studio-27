@@ -23,9 +23,11 @@ jobs:
           npx playwright install chromium --with-deps
       - name: Capture and verify floating dock
         run: node scripts/preview-action-dock.mjs
+      - name: Verify live discovery APIs and capture provider pages
+        run: node scripts/preview-discovery.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Noethara-Action-Dock-Preview
+          name: Noethara-UI-Discover-Preview
           path: screenshots/*.png
           if-no-files-found: warn
