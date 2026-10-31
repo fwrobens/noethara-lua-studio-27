@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronUp, FolderOpen, Plus, Save, Trash2, TerminalSquare, X } from "lucide-react";
+import { Link2, ChevronUp, FolderOpen, Plus, Save, Trash2, TerminalSquare, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DepthTab, spring } from "@/components/noethara/DepthTabs";
 import { Editor } from "@/components/noethara/Editor";
 import { FileTree } from "@/components/noethara/FileTree";
 import { FileIcon, PlayIcon } from "@/components/noethara/icons";
 import { mockRun, useWorkspace } from "@/components/noethara/workspace";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -27,6 +28,7 @@ function Studio() {
   const ws = useWorkspace();
   const reduce = useReducedMotion();
   const [consoleOpen, setConsoleOpen] = useState(true);
+  const [attached, setAttached] = useState(false);
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<"Preview" | "Sandbox">("Preview");
   const logEnd = useRef<HTMLDivElement>(null);
@@ -54,7 +56,7 @@ function Studio() {
         <div className="studio-tree float-card w-60 shrink-0"><div className="cut-br h-full"><FileTree /></div></div>
         <div className="float-card flex min-w-0 flex-1">
         <section className="cut-bl flex min-w-0 flex-1 flex-col bg-panel-deep p-2">
-          <div role="tablist" aria-label="Open files" className="flex items-center gap-1 rounded-xl border border-border bg-panel px-2 py-1.5" style={{ boxShadow: "inset 0 1px 0 oklch(1 0 0 / 9%)" }}>
+          <div role="tablist" aria-label="Open files" className="flex items-end gap-1 border-b border-border bg-panel px-2 pt-1.5">
             <AnimatePresence initial={false}>
               {ws.openTabs.map((id) => {
                 const n = ws.nodes.find((x) => x.id === id);
@@ -139,6 +141,7 @@ function Studio() {
         <div className="flex items-center gap-3 px-5">
           <BarBtn label="Save" onClick={() => ws.log(`Saved ${active?.name ?? "nothing"} (mock)`, "info")}><Save className="h-4 w-4" /></BarBtn>
           <BarBtn label="Open folder" onClick={() => ws.log("Open folder is a mock action", "info")}><FolderOpen className="h-4 w-4" /></BarBtn>
+          <Button variant="outline" aria-label={attached ? "Detach" : "Attach"} onClick={() => { setAttached(!attached); setConsoleOpen(true); ws.log(attached ? "Detached from demo session" : "Attached to demo session (simulated)", "info"); }}><Link2 />{attached ? "Detach" : "Attach"}</Button>
           <BarBtn label="Clear console" onClick={ws.clearLogs}><Trash2 className="h-4 w-4" /></BarBtn>
         </div>
         <div className="flex items-center gap-5 border-l border-border px-5">
@@ -152,8 +155,8 @@ function Studio() {
           >
             Mode: <span className="text-primary">{mode}</span>
           </motion.button>
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="h-2 w-2 rounded-full bg-success" /> Local session
+          <span className="session-status flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
+            <span className="h-2 w-2 rounded-full bg-success" /> {attached ? "Injected · demo" : "Demo session"}
           </span>
           <motion.button
             onClick={run}

@@ -45,8 +45,8 @@ export function DepthTab({
         <motion.span
           layoutId={layoutId}
           transition={reduce ? { duration: 0 } : spring}
-          className="absolute inset-0 -z-0 rounded-xl"
-          style={{ background: "var(--gradient-primary)", boxShadow: "var(--glow), var(--shadow-lift)" }}
+          className={cn("absolute inset-0 -z-0 rounded-xl", layoutId === "file-tab-active" && "editor-tab-surface")}
+          style={layoutId === "file-tab-active" ? undefined : { background: "var(--gradient-primary)", boxShadow: "var(--glow), var(--shadow-lift)" }}
         />
       )}
       {!active && (

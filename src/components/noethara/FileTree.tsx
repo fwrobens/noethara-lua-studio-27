@@ -79,7 +79,7 @@ export function FileTree() {
               onClick={() => (n.type === "folder" ? toggle(n.id) : ws.open(n.id))}
               onDoubleClick={() => setEditing(n.id)}
               className={cn(
-                "group relative mx-2 flex cursor-pointer items-center gap-2 rounded-full py-1.5 pr-1 text-sm transition-colors",
+                "group relative mx-2 flex cursor-pointer items-center gap-2 rounded-none py-1.5 pr-1 text-sm transition-colors",
                 active ? "text-primary" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
               )}
               style={{ paddingLeft: 10 + depth * 14 }}
@@ -88,8 +88,8 @@ export function FileTree() {
                 <motion.span
                   layoutId="tree-active"
                   transition={spring}
-                  className="absolute inset-0 rounded-full bg-primary/15"
-                  style={{ boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--primary) 25%, transparent)" }}
+                  className="absolute bottom-1 left-0 top-1 w-0.5 bg-primary"
+                  
                 />
               )}
               <span className="relative flex w-3 justify-center">
