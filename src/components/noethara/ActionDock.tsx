@@ -14,7 +14,7 @@ type ActionDockProps = {
   onClear: () => void;
 };
 
-/** This is a movable UI dock. Connection and execution are simulated, not remote injection. */
+/** Movable dock for local Luau execution. No game processes are modified. */
 export function ActionDock({ boundsRef, attached, running, canEdit, onRun, onAttach, onImport, onSave, onClear }: ActionDockProps) {
   const dragControls = useDragControls();
 
@@ -45,8 +45,8 @@ export function ActionDock({ boundsRef, attached, running, canEdit, onRun, onAtt
       <span aria-hidden className="nd-dock-divider" />
       <button
         type="button"
-        aria-label="Execute demo script"
-        title="Execute demo preview (Ctrl+Enter)"
+        aria-label="Execute locally"
+        title="Execute local Luau (Ctrl+Enter)"
         onClick={onRun}
         disabled={!canEdit || running}
         className="nd-dock-run nd-cut-button flex h-10 shrink-0 items-center justify-center px-[21px] text-[12px] font-semibold tracking-[0.035em] disabled:cursor-not-allowed disabled:opacity-55"
@@ -55,8 +55,8 @@ export function ActionDock({ boundsRef, attached, running, canEdit, onRun, onAtt
       </button>
       <button
         type="button"
-        aria-label={attached ? "Detach demo client" : "Attach demo client"}
-        title={attached ? "Disconnect demo session" : "Connect demo session"}
+        aria-label={attached ? "Disconnect local VM" : "Connect local VM"}
+        title={attached ? "Disconnect local VM" : "Connect local VM"}
         aria-pressed={attached}
         onClick={onAttach}
         className={"nd-dock-action nd-attach nd-cut-button flex h-10 shrink-0 items-center justify-center gap-2 px-[15px] text-[12px] font-medium tracking-[0.02em] " + (attached ? "is-attached" : "")}

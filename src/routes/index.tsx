@@ -7,7 +7,8 @@ import { DepthTab, spring } from "@/components/noethara/DepthTabs";
 import { Editor } from "@/components/noethara/Editor";
 import { FileTree } from "@/components/noethara/FileTree";
 import { FileIcon } from "@/components/noethara/icons";
-import { mockRun, useWorkspace, type LogLine } from "@/components/noethara/workspace";
+import { useWorkspace, type LogLine } from "@/components/noethara/workspace";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -38,14 +39,33 @@ function Studio() {
   const errorCount = ws.logs.filter((line) => line.kind === "error").length;
   const warnCount = ws.logs.filter((line) => line.kind === "warn").length;
 
-  const run = () => {
+  const run = async () => {
     if (!active || running) return;
-    setRunning(true);
     setConsoleOpen(true);
-    ws.log("Running " + active.name + " in demo preview", "info");
-    for (const output of mockRun(active.content ?? "")) ws.log(output, "out");
-    ws.log("Demo completed • no code was executed on a client", "info");
-    window.setTimeout(() => setRunning(false), 450);
+    if (!attached) {
+      ws.log("Use Attach to connect to your local Luau runtime first.", "warn");
+      return;
+    }
+    if (!isTauri()) {
+      ws.log("Native Luau execution requires the Windows desktop app.", "error");
+      return;
+    }
+    setRunning(true);
+    ws.log("Executing " + active.name + " in local sandboxed Luau", "info");
+    try {
+      const result = await invoke<{ status: number; output: string }>("aether_execute", { script: active.content ?? "" });
+      if (result.output.trim()) {
+        for (const line of result.output.trimEnd().split(/\r?\n/)) {
+          ws.log(line, result.status === 0 ? "out" : "error");
+        }
+      }
+      ws.log(result.status === 0 ? "Local Luau execution completed" : "Luau exited with code " + result.status, result.status === 0 ? "info" : "error");
+    } catch (error) {
+      ws.log("Native runtime error: " + String(error), "error");
+      setAttached(false);
+    } finally {
+      setRunning(false);
+    }
   };
 
   useEffect(() => {
@@ -63,10 +83,24 @@ function Studio() {
     logEnd.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "instant" : "smooth" });
   }, [ws.logs.length, reduce, consoleOpen, level]);
 
-  const toggleAttach = () => {
-    setAttached((value) => !value);
+  const toggleAttach = async () => {
     setConsoleOpen(true);
-    ws.log(attached ? "Demo client detached" : "Demo client attached • preview only", "info");
+    if (attached) {
+      setAttached(false);
+      ws.log("Disconnected from local Luau VM; no game process was attached.", "info");
+      return;
+    }
+    if (!isTauri()) {
+      ws.log("Native DLL connection requires the Windows desktop app.", "error");
+      return;
+    }
+    try {
+      const status = await invoke<{ ready: boolean; detail: string }>("aether_status");
+      setAttached(status.ready);
+      ws.log(status.detail, status.ready ? "info" : "error");
+    } catch (error) {
+      ws.log("DLL check failed: " + String(error), "error");
+    }
   };
 
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -174,7 +208,7 @@ function Studio() {
               <span className="h-4 w-px bg-border" />
               <span className={"nd-attachment-status flex items-center gap-1.5 rounded-md px-2.5 py-1 font-sans text-[11px] font-medium " + (attached ? "is-attached" : "")}>
                 <span className={"h-1.5 w-1.5 rounded-full " + (attached ? "bg-success" : "bg-muted-foreground/40")} />
-                {attached ? "1 attached" : "0 attached"}
+                {attached ? "Local VM ready" : "Local VM offline"}
                 <ChevronDown className="h-3 w-3 opacity-60" />
               </span>
             </div>
@@ -231,7 +265,7 @@ function Studio() {
                 <span className="sr-only">Client filter</span>
                 <select aria-label="Console client" value={client} onChange={(event) => setClient(event.target.value)}>
                   <option value="all">All clients</option>
-                  <option value="demo">Demo session</option>
+                  <option value="local">Local Luau VM</option>
                 </select>
                 <ChevronDown className="h-3.5 w-3.5" />
               </label>
@@ -257,7 +291,7 @@ function Studio() {
                 <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
                   <TerminalSquare className="mb-1 h-5 w-5 text-primary/50" />
                   <span>{ws.logs.length ? "No log entries match this filter" : "Console ready"}</span>
-                  <span className="text-[10px] opacity-65">Use Execute to preview script output locally.</span>
+                  <span className="text-[10px] opacity-65">Attach to the local runtime, then Execute to run Luau.</span>
                 </div>
               ) : (
                 <AnimatePresence initial={false}>
@@ -279,7 +313,7 @@ function Studio() {
             </div>
           )}
           <div className="nd-console-status flex h-[25px] shrink-0 items-center justify-between border-t border-border/60 px-4 font-mono text-[10px] text-muted-foreground/70">
-            <span><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-success" />Console online · demo preview</span>
+            <span><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-success" />Console online · local Luau VM</span>
             <span>Lua / Luau</span>
           </div>
           </section>
