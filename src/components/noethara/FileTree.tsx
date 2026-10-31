@@ -123,7 +123,7 @@ export function FileTree() {
                   </>
                 )}
                 <IconBtn label="Rename" onClick={() => setEditing(n.id)}><Pencil className="h-3.5 w-3.5" /></IconBtn>
-                <IconBtn label="Delete" danger onClick={() => ws.remove(n.id)}><Trash2 className="h-3.5 w-3.5" /></IconBtn>
+                <IconBtn label="Delete" danger onClick={() => { if (window.confirm("Delete " + n.name + " from the workspace?")) ws.remove(n.id); }}><Trash2 className="h-3.5 w-3.5" /></IconBtn>
               </span>
             </div>
             {n.type === "folder" && (
@@ -158,7 +158,7 @@ export function FileTree() {
         </div>
       </div>
       <div className="flex-1 overflow-y-auto pb-4">{renderLevel(null, 0)}</div>
-      <p className="px-5 pb-4 text-[11px] text-muted-foreground/70">Double-click to rename</p>
+      <div className="flex items-center justify-between border-t border-border/70 px-4 py-3 font-mono text-[10px] text-muted-foreground/70"><span>{ws.nodes.filter((n) => n.type === "file").length} scripts</span><span>{ws.nodes.filter((n) => n.type === "folder").length} folders</span></div>
     </aside>
   );
 }
