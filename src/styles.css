@@ -568,3 +568,123 @@ body { background-image: none; }
   .nd-sidebar-frame { width: 145px; }
   .nd-sidebar { width: 100%; }
 }
+
+
+/* Discovery: real API listings — shares Noethara's cut-angle, elevated visual language. */
+.nd-discover-root { min-height: 0; background: var(--background); }
+.nd-discover-sidebar { background: color-mix(in oklab, var(--panel) 94%, var(--background)); }
+.nd-discover-main { padding-top: 18px; }
+.nd-discover-game {
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-game.is-active {
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 11%, var(--panel));
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.nd-discover-game.is-active > span:first-child {
+  background: color-mix(in oklab, var(--primary) 13%, var(--secondary));
+  border-color: color-mix(in oklab, var(--primary) 38%, var(--border));
+}
+.nd-discover-live,
+.nd-discover-square,
+.nd-discover-select,
+.nd-discover-search,
+.nd-discover-filter {
+  background: color-mix(in oklab, var(--panel) 88%, var(--panel-deep));
+  border-color: color-mix(in oklab, var(--border) 88%, var(--primary));
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-square { border: 1px solid var(--border); }
+.nd-discover-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  transition: background .2s ease, color .2s ease;
+}
+.nd-discover-filter:hover { color: var(--foreground); background: var(--accent); }
+.nd-discover-filter.is-active {
+  color: var(--primary);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  background: color-mix(in oklab, var(--primary) 11%, var(--panel));
+}
+.nd-discover-hero {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 19px), calc(100% - 19px) 100%, 0 100%);
+  background: var(--panel);
+  border-top: 1px solid color-mix(in oklab, var(--primary) 23%, var(--border));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.nd-discover-hero-mask {
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--panel-deep) 96%, transparent), color-mix(in oklab, var(--panel-deep) 46%, transparent)),
+    linear-gradient(0deg, var(--panel-deep), transparent 100%);
+}
+.nd-discover-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.nd-discover-card {
+  position: relative;
+  background: var(--panel);
+  min-width: 0;
+  border-radius: 0;
+  box-shadow: var(--shadow-lift);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+.nd-discover-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  background: color-mix(in oklab, var(--panel) 98%, var(--primary));
+}
+.nd-discover-thumb {
+  background:
+    radial-gradient(circle at 75% 15%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--panel), var(--panel-deep));
+}
+.nd-discover-card-action {
+  background: color-mix(in oklab, var(--primary) 10%, var(--panel));
+  border-left: 2px solid color-mix(in oklab, var(--primary) 65%, transparent);
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.nd-discover-empty { background: var(--panel); border-radius: 0; }
+.nd-discover-dialog {
+  background: var(--panel);
+  border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  box-shadow: 0 28px 75px oklch(0 0 0 / 70%), 0 0 35px -25px var(--primary);
+}
+.nd-discover-code {
+  white-space: pre;
+  tab-size: 4;
+  color: var(--foreground);
+  background: var(--panel-deep);
+  border-left: 2px solid color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+.nd-discover-select select option {
+  background: var(--panel);
+  color: var(--foreground);
+}
+@media (max-width: 1270px) {
+  .nd-discover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 840px) {
+  .nd-discover-main { padding: 14px; }
+  .nd-discover-grid { gap: 10px; }
+  .nd-discover-hero > div { min-height: 155px; padding: 18px; }
+  .nd-discover-hero h2 { font-size: 23px; }
+}
+@media (max-width: 767px) {
+  .nd-discover-sidebar { padding: 10px; max-height: 152px; }
+  .nd-discover-sidebar > h2 { margin-bottom: 7px; }
+  .nd-discover-sidebar > label { margin-bottom: 7px; }
+  .nd-discover-sidebar > div:last-child { display: none; }
+  .nd-discover-grid { grid-template-columns: 1fr; }
+  .nd-discover-hero > div { min-height: 140px; }
+  .nd-discover-toolbar > label { flex: 1 1 150px; }
+}
