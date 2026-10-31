@@ -2,12 +2,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle, ArrowDownToLine, ArrowLeft, ArrowRight, Bookmark,
-  Check, CheckCircle2, ExternalLink, Eye, Gamepad2, Heart,
-  KeyRound, LoaderCircle, RefreshCcw, Search, ShieldCheck,
+  ExternalLink, Eye, Gamepad2, Heart, Play,
+  KeyRound, RefreshCcw, Search, ShieldCheck,
   SlidersHorizontal, Sparkles, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useWorkspace } from "@/components/noethara/workspace";
+import { mockRun, useWorkspace } from "@/components/noethara/workspace";
+import { ScriptDetailsDialog } from "@/components/noethara/ScriptDetailsDialog";
 import { useSaved } from "@/components/noethara/saved";
 import {
   getScriptDetails, loadDiscoveryPage,
@@ -130,7 +131,7 @@ function Discover() {
     }
   };
 
-  const openInEditor = async (item: DiscoveryItem) => {
+  const openInEditor = async (item: DiscoveryItem, demo = false) => {
     let script = item;
     if (!item.content && item.source === "scriptblox") {
       setDetailLoading(true);
@@ -148,8 +149,14 @@ function Discover() {
       return;
     }
     const filename = script.title.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "discovered";
+    // Workspace.create opens the new file in a new editor tab.
     workspace.create("file", null, filename + ".lua", text);
-    workspace.log("Opened " + script.title + " in the editor for review (" + names[script.source] + ")", "info");
+    workspace.log("Opened " + script.title + " in a new editor tab (" + names[script.source] + ")", "info");
+    if (demo) {
+      workspace.log("Demo preview for " + script.title + " — no remote code executed", "info");
+      for (const line of mockRun(text.slice(0, 80_000))) workspace.log(line, "out");
+      workspace.log("Demo preview finished", "info");
+    }
     setSelected(null);
     navigate({ to: "/" });
   };
@@ -288,7 +295,10 @@ function Discover() {
                     </div>
                     <div className="mt-auto flex items-center justify-between border-t border-border/70 pt-3 text-[10px] text-muted-foreground">
                       <div className="flex items-center gap-3"><span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> {compact(item.views)}</span>{item.likes > 0 && <span className="flex items-center gap-1"><Heart className="h-3.5 w-3.5" /> {compact(item.likes)}</span>}</div>
-                      <button type="button" onClick={() => viewDetails(item)} className="nd-discover-card-action flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold text-foreground transition-colors hover:text-primary"><ArrowDownToLine className="h-3.5 w-3.5" /> View script</button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button type="button" aria-label={"View " + item.title} onClick={() => viewDetails(item)} className="nd-discover-card-action flex items-center gap-1 px-2.5 py-2 text-[11px] font-semibold text-foreground transition-colors hover:text-primary"><ArrowDownToLine className="h-3.5 w-3.5" /> Details</button>
+                        <button type="button" aria-label={"Execute demo " + item.title} title="Open in a new tab and preview output locally" onClick={() => openInEditor(item, true)} className="nd-discover-card-execute flex items-center gap-1 px-2.5 py-2 text-[11px] font-semibold text-primary transition-colors hover:text-foreground"><Play className="h-3 w-3" /> Execute</button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -311,34 +321,19 @@ function Discover() {
       </main>
 
       {selected && (
-        <div className="nd-discover-modal fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
-          <section role="dialog" aria-modal="true" aria-label={"Script details: " + selected.title} className="nd-discover-dialog flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden border border-border">
-            <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-              <div className="min-w-0"><p className="text-[10px] uppercase tracking-widest text-primary">{names[selected.source]} · Script details</p><h2 className="mt-1 text-lg font-semibold">{selected.title}</h2><p className="mt-1 text-xs text-muted-foreground">{selected.game} · {selected.author}</p></div>
-              <button type="button" aria-label="Close script details" onClick={() => setSelected(null)} className="grid h-8 w-8 place-items-center text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
-            </div>
-            <div className="min-h-0 overflow-y-auto px-5 py-4">
-              <p className="whitespace-pre-line text-[12px] leading-5 text-muted-foreground">{selected.description}</p>
-              <div className="my-3 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(selected.views)} views</span>
-                {selected.verified && <span className="flex items-center gap-1 text-success"><ShieldCheck className="h-3.5 w-3.5" />Verified</span>}
-                {selected.keyless && <span className="flex items-center gap-1 text-primary"><CheckCircle2 className="h-3.5 w-3.5" />Keyless</span>}
-                {selected.patched && <span className="text-destructive">Marked patched</span>}
-              </div>
-              {selected.variants.length > 0 && <label className="mb-3 flex items-center gap-2 text-[11px] text-muted-foreground">Variant <select aria-label="Script variant" value={variant} onChange={(event) => setVariant(Number(event.target.value))} className="border border-border bg-secondary px-2 py-1 text-foreground"><option value={0}>Primary</option>{selected.variants.map((choice, index) => <option key={index} value={index + 1}>{choice.name}</option>)}</select></label>}
-              <div className="mb-2 flex items-center justify-between"><span className="text-[11px] font-semibold">Code preview</span><span className="text-[10px] text-muted-foreground">Read-only · not executed</span></div>
-              <pre className="nd-discover-code max-h-[245px] min-h-[100px] overflow-auto border border-border p-4 font-mono text-[11px] leading-5">{detailLoading ? "Loading source…" : activeScriptText || "-- Script content was not provided by the API."}</pre>
-              {detailError && <p role="alert" className="mt-3 text-xs text-destructive">{detailError}</p>}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
-              <a href={selected.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">Original listing <ExternalLink className="h-3.5 w-3.5" /></a>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => toggle(selected.id)}>{saved.has(selected.id) ? <Check className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}{saved.has(selected.id) ? "Saved" : "Save"}</Button>
-                <Button size="sm" disabled={detailLoading} onClick={() => openInEditor(selected)}><ArrowDownToLine className="h-3.5 w-3.5" /> Open in Studio</Button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <ScriptDetailsDialog
+          script={selected}
+          code={activeScriptText}
+          variant={variant}
+          loading={detailLoading}
+          error={detailError}
+          saved={saved.has(selected.id)}
+          onVariant={setVariant}
+          onClose={() => setSelected(null)}
+          onSave={() => toggle(selected.id)}
+          onOpenEditor={() => openInEditor(selected)}
+          onPreviewExecute={() => openInEditor(selected, true)}
+        />
       )}
     </div>
   );
