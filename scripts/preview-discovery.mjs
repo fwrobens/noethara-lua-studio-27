@@ -60,7 +60,7 @@ try {
   await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
   console.log("PASS live page navigation");
 
-  await page.getByRole("button", { name: "Details", exact: true }).first().click();
+  await page.getByRole("button", { name: /^View / }).first().click();
   const dialog = page.getByRole("dialog", { name: /^Script details/ });
   await dialog.waitFor();
   for (const metric of ["Views", "Likes", "Dislikes", "Created"]) {
