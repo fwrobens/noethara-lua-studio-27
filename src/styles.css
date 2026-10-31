@@ -367,3 +367,128 @@ body { background-image: none; }
   .nd-console-tools .nd-select-wrap { display: none; }
   .nd-editor-meta > span:first-child { display: none; }
 }
+
+
+/* Original Noethara signature — angular panels and a chamfered floating dock.
+   All edges and colors follow the active theme tokens. */
+.nd-sidebar,
+.nd-editor-shell,
+.nd-console-shell {
+  border-radius: 0;
+}
+.nd-sidebar {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 19px), calc(100% - 19px) 100%, 0 100%);
+}
+.nd-editor-shell {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 17px 100%, 0 calc(100% - 17px));
+}
+.nd-console-shell {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+.nd-editor-header {
+  border-top: 1px solid color-mix(in oklab, var(--primary) 10%, var(--border));
+}
+.nd-dock {
+  border: 0;
+  border-radius: 0;
+  isolation: isolate;
+  padding: 7px 10px;
+  gap: 8px;
+  overflow: hidden;
+  clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--primary) 38%, var(--panel)),
+    color-mix(in oklab, var(--primary) 13%, var(--border)) 55%,
+    color-mix(in oklab, var(--primary) 27%, var(--panel)));
+  box-shadow: 0 14px 40px -12px oklch(0 0 0 / 58%);
+}
+.nd-dock::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  pointer-events: none;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  background: linear-gradient(130deg,
+    color-mix(in oklab, var(--panel) 94%, var(--primary)),
+    color-mix(in oklab, var(--panel-deep) 88%, var(--panel)));
+}
+.nd-dock > * {
+  position: relative;
+  z-index: 1;
+}
+.nd-dock-handle {
+  border-radius: 0;
+  width: 27px;
+  color: color-mix(in oklab, var(--muted-foreground) 75%, var(--primary));
+}
+.nd-dock-divider {
+  height: 19px;
+  background: color-mix(in oklab, var(--primary) 10%, var(--border));
+}
+.nd-cut-button {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.nd-dock-run {
+  background: linear-gradient(112deg,
+    color-mix(in oklab, var(--primary) 24%, var(--panel)),
+    color-mix(in oklab, var(--primary) 13%, var(--panel-deep)));
+  color: var(--foreground);
+  border: 1px solid color-mix(in oklab, var(--primary) 40%, var(--border));
+  box-shadow: inset 2px 0 0 color-mix(in oklab, var(--primary) 85%, transparent);
+  transition: background-color .16s ease, color .16s ease;
+}
+.nd-dock-run:hover:not(:disabled) {
+  filter: none;
+  background: linear-gradient(112deg,
+    color-mix(in oklab, var(--primary) 34%, var(--panel)),
+    color-mix(in oklab, var(--primary) 18%, var(--panel-deep)));
+  box-shadow: inset 2px 0 0 var(--primary);
+  color: var(--foreground);
+}
+.nd-dock-run:active:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 31%, var(--panel));
+}
+.nd-attach {
+  background: color-mix(in oklab, var(--secondary) 37%, var(--panel));
+  border: 1px solid color-mix(in oklab, var(--border) 86%, transparent);
+  color: var(--muted-foreground);
+}
+.nd-attach:hover {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--accent) 40%, var(--panel));
+  border-color: color-mix(in oklab, var(--primary) 20%, var(--border));
+}
+.nd-attach.is-attached {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--success) 5%, var(--panel));
+  border-color: color-mix(in oklab, var(--success) 24%, var(--border));
+}
+.nd-attach.is-attached .nd-attach-dot {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 12%, transparent);
+}
+.nd-cut-icon {
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: color-mix(in oklab, var(--secondary) 48%, var(--panel));
+}
+.nd-dock .nd-dock-action:focus-visible,
+.nd-dock .nd-dock-run:focus-visible,
+.nd-dock .nd-dock-handle:focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: -2px;
+}
+@media (max-width: 840px) {
+  .nd-dock {
+    gap: 4px;
+    padding: 5px 8px;
+  }
+  .nd-dock-run {
+    padding-inline: 13px;
+  }
+  .nd-attach {
+    padding-inline: 11px;
+  }
+}
