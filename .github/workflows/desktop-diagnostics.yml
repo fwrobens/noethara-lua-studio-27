@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/desktop-diagnostics.yml']
+    paths: ['.github/workflows/desktop-diagnostics.yml', 'scripts/desktop-smoke.mjs', 'src/routes/index.tsx']
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -18,6 +18,12 @@ jobs:
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Build desktop JavaScript with source maps
         run: npm run desktop:build:web -- --sourcemap
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --legacy-peer-deps playwright@1.56.1
+          npx playwright install chromium --with-deps
+      - name: Verify desktop tab navigation
+        run: node scripts/desktop-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: Noethara-Desktop-Debug-JS
