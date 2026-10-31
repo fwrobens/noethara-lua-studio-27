@@ -49,7 +49,7 @@ try {
     editable: await searchInput.isEditable(),
     enabled: await searchInput.isEnabled(),
   });
-  await searchInput.focus();
+  await page.evaluate(() => { document.querySelector('input[aria-label="Find scripts"]')?.focus(); document.querySelector(".nd-discover-main")?.scrollTo(0, 0); });
   const searchRequest = page.waitForResponse(response => response.url().includes("/api/v1/scripts") &&
     new URL(response.url()).searchParams.get("q") === "blox fruits", { timeout: 25000 });
   await page.keyboard.insertText("blox fruits");
@@ -58,7 +58,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".nd-discover-live")?.textContent?.includes("Live feed") &&
     !!document.querySelector("article.nd-discover-card"), { timeout: 25000 });
   console.log("PASS debounced search");
-  await searchInput.focus();
+  await page.evaluate(() => document.querySelector('input[aria-label="Find scripts"]')?.focus());
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
   console.log("CLEARED_SEARCH", await searchInput.inputValue());
