@@ -32,7 +32,12 @@ export type DiscoveryItem = {
   universal: boolean;
   views: number;
   likes: number;
+  dislikes: number | null;
+  executions: number | null;
+  createdAt: string;
   updatedAt: string;
+  tags: string[];
+  scriptType: string;
   url: string;
   content: string;
   variants: Array<{ name: string; content: string }>;
@@ -87,7 +92,12 @@ function normalizeScriptBlox(item: unknown): DiscoveryItem {
     universal: s.isUniversal === true,
     views: asNumber(s.views),
     likes: asNumber(s.likeCount),
+    dislikes: typeof s.dislikeCount === "number" ? asNumber(s.dislikeCount) : null,
+    executions: typeof s.executes === "number" ? asNumber(s.executes) : null,
+    createdAt: asString(s.createdAt),
     updatedAt: asString(s.updatedAt, asString(s.lastBump, asString(s.createdAt))),
+    tags: Array.isArray(s.tags) ? s.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 18) : [],
+    scriptType: asString(s.scriptType, "free"),
     url: scriptbloxBase + "/script/" + encodeURIComponent(slug || externalId),
     content: asString(s.script),
     variants: [],
@@ -124,7 +134,12 @@ function normalizeRobloxScripts(item: unknown): DiscoveryItem {
     universal: s.isUniversal === true,
     views: asNumber(s.views),
     likes: asNumber(s.likes),
+    dislikes: null,
+    executions: typeof s.executions === "number" ? asNumber(s.executions) : null,
+    createdAt: asString(s.createdAt),
     updatedAt: asString(s.updatedAt, asString(s.createdAt)),
+    tags: Array.isArray(s.tags) ? s.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 18) : [],
+    scriptType: asString(s.accessType, "free"),
     url: asString(s.scriptPageUrl, robloxBase),
     content: asString(s.script),
     variants,
@@ -248,5 +263,12 @@ export async function getScriptDetails(item: DiscoveryItem, signal?: AbortSignal
     description: asString(detail.features, item.description),
     image: normalized.image || item.image,
     content: normalized.content || item.content,
+    createdAt: normalized.createdAt || item.createdAt,
+    updatedAt: normalized.updatedAt || item.updatedAt,
+    scriptType: normalized.scriptType || item.scriptType,
+    author: normalized.author === "Community upload" ? item.author : normalized.author,
+    tags: normalized.tags.length > 0 ? normalized.tags : item.tags,
+    dislikes: normalized.dislikes ?? item.dislikes,
+    executions: normalized.executions ?? item.executions,
   };
 }
