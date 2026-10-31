@@ -49,21 +49,19 @@ try {
     editable: await searchInput.isEditable(),
     enabled: await searchInput.isEnabled(),
   });
-  const setSearch = async (value) => {
-    await searchInput.evaluate((input, text) => {
-      const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-      nativeSetter.call(input, text);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }, value);
-  };
+  await searchInput.focus();
   const searchRequest = page.waitForResponse(response => response.url().includes("/api/v1/scripts") &&
     new URL(response.url()).searchParams.get("q") === "blox fruits", { timeout: 25000 });
-  await setSearch("blox fruits");
+  await page.keyboard.insertText("blox fruits");
+  console.log("TYPED_SEARCH", await searchInput.inputValue());
   await searchRequest;
   await page.waitForFunction(() => document.querySelector(".nd-discover-live")?.textContent?.includes("Live feed") &&
     !!document.querySelector("article.nd-discover-card"), { timeout: 25000 });
   console.log("PASS debounced search");
-  await setSearch("");
+  await searchInput.focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("Backspace");
+  console.log("CLEARED_SEARCH", await searchInput.inputValue());
   await page.waitForFunction(() => document.querySelector(".nd-discover-live")?.textContent?.includes("Live feed") &&
     !!document.querySelector("article.nd-discover-card"), { timeout: 25000 });
 
