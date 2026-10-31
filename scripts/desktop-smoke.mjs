@@ -52,7 +52,7 @@ try {
     ["About", "09-settings-about"],
     ["Saved Scripts", "10-settings-saved-scripts"],
   ]) {
-    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name: name === "Saved Scripts" ? /^Saved Scripts/ : name, exact: name !== "Saved Scripts" }).click();
     assert.deepEqual(errors, [], name + " produced a JavaScript error");
     await screenshot(fileName);
   }
