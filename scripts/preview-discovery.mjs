@@ -43,14 +43,29 @@ try {
   await page.screenshot({ path: "screenshots/noethara-discover-robloxscripts.png", fullPage: true, animations: "disabled" });
   console.log("PASS RobloxScripts live feed and source switch");
 
-  console.log("ABOUT_TO_SEARCH", await page.locator('input[aria-label="Find scripts"]').evaluate(node => ({visible: !!node.getClientRects().length, bounds: node.getBoundingClientRect().toJSON()})));
-  await page.locator('input[aria-label="Find scripts"]').fill("blox fruits", { timeout: 10000 });
-  await page.waitForTimeout(620);
-  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
+  const searchInput = page.locator('input[aria-label="Find scripts"]');
+  console.log("SEARCH_INPUT", {
+    visible: await searchInput.isVisible(),
+    editable: await searchInput.isEditable(),
+    enabled: await searchInput.isEnabled(),
+  });
+  const setSearch = async (value) => {
+    await searchInput.evaluate((input, text) => {
+      const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      nativeSetter.call(input, text);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
+  };
+  const searchRequest = page.waitForResponse(response => response.url().includes("/api/v1/scripts") &&
+    new URL(response.url()).searchParams.get("q") === "blox fruits", { timeout: 25000 });
+  await setSearch("blox fruits");
+  await searchRequest;
+  await page.waitForFunction(() => document.querySelector(".nd-discover-live")?.textContent?.includes("Live feed") &&
+    !!document.querySelector("article.nd-discover-card"), { timeout: 25000 });
   console.log("PASS debounced search");
-  await page.locator('input[aria-label="Find scripts"]').fill("");
-  await page.waitForTimeout(620);
-  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
+  await setSearch("");
+  await page.waitForFunction(() => document.querySelector(".nd-discover-live")?.textContent?.includes("Live feed") &&
+    !!document.querySelector("article.nd-discover-card"), { timeout: 25000 });
 
   await page.getByRole("button", { name: "Next page" }).click();
   await page.getByText("Page 2 of", { exact: false }).waitFor({ timeout: 25000 });
