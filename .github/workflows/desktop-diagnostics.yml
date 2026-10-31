@@ -6,7 +6,7 @@ on:
     paths: ['.github/workflows/desktop-diagnostics.yml', 'scripts/desktop-smoke.mjs', 'src/routes/index.tsx']
 jobs:
   inspect:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
