@@ -243,3 +243,127 @@ body { background-image: none; }
 .theme-preview .mini-code i:nth-child(2n) { background: var(--primary); width: 70%; }
 @media (max-width: 1100px) { .script-grid, .theme-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .studio-bottom { flex-wrap: wrap; } .studio-bottom > .float-card:first-child { flex-basis: 100%; } }
 @media (max-width: 767px) { .hub-layout { display: flex; flex-direction: column; } .hub-rail { flex-shrink: 0; padding: 8px; max-height: 140px; border-right: 0; border-bottom: 1px solid var(--border); } .hub-rail .rail-items { display: flex; overflow-x: auto; gap: 4px; } .hub-rail .rail-items > * { flex-shrink: 0; width: auto; } .hub-content { padding: 12px; } .script-grid, .theme-grid { grid-template-columns: 1fr; } .game-hero { min-height: 200px; padding: 16px; } .studio-tree { height: 100px; } .studio-layout { overflow-y: auto; } .studio-main { flex: none; height: 320px; } .studio-bottom .session-status { display: flex; } .studio-bottom > .float-card:last-child > div > div { flex-wrap: wrap; } }
+
+
+/* Noethara workbench preview: native-height explorer and stacked editor/console. */
+.nd-workbench {
+  min-height: 0;
+  --dock-stroke: color-mix(in oklab, var(--primary) 16%, var(--border));
+}
+.nd-sidebar, .nd-editor-shell, .nd-console-shell {
+  box-shadow: var(--shadow-lift), inset 0 1px 0 color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+.nd-sidebar {
+  background: linear-gradient(155deg, color-mix(in oklab, var(--panel) 98%, var(--primary)), var(--panel) 48%);
+}
+.nd-sidebar aside { min-height: 0; }
+.nd-editor-header {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.nd-file-tabs { scrollbar-width: none; }
+.nd-file-tabs::-webkit-scrollbar { display: none; }
+.nd-editor-stage {
+  background: radial-gradient(ellipse at 55% 110%, color-mix(in oklab, var(--primary) 3%, transparent), transparent 70%), var(--panel-deep);
+}
+.nd-attachment-status {
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 65%, transparent);
+  white-space: nowrap;
+}
+.nd-attachment-status.is-attached {
+  color: var(--success);
+  border-color: color-mix(in oklab, var(--success) 25%, transparent);
+  background: color-mix(in oklab, var(--success) 8%, var(--panel));
+}
+.nd-dock {
+  background: color-mix(in oklab, var(--panel) 94%, transparent);
+  border: 1px solid var(--dock-stroke);
+  box-shadow:
+    0 18px 40px -11px oklch(0 0 0 / 55%),
+    0 0 30px -20px var(--primary),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  user-select: none;
+}
+.nd-dock-handle { cursor: grab; }
+.nd-dock-handle:active { cursor: grabbing; }
+.nd-dock-divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+.nd-dock-run {
+  background: var(--gradient-primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 3px 15px -7px var(--primary), inset 0 1px 0 color-mix(in oklab, var(--foreground) 20%, transparent);
+  transition: filter .18s ease, box-shadow .18s ease;
+}
+.nd-dock-run:hover {
+  filter: brightness(1.08);
+  box-shadow: var(--glow), 0 4px 18px -7px var(--primary);
+}
+.nd-dock-action {
+  background: color-mix(in oklab, var(--secondary) 72%, transparent);
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.nd-dock-action:hover {
+  background: var(--accent);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.nd-attach.is-attached {
+  color: var(--success);
+  background: color-mix(in oklab, var(--success) 9%, var(--panel));
+  border-color: color-mix(in oklab, var(--success) 20%, transparent);
+}
+.nd-attach-dot { width: 6px; height: 6px; border-radius: 999px; }
+.nd-dock-danger:hover {
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 12%, var(--panel));
+}
+.nd-console-shell { background: var(--panel); }
+.nd-console-header { background: color-mix(in oklab, var(--panel) 90%, var(--panel-deep)); }
+.nd-select-wrap {
+  display: flex; align-items: center; gap: 3px; padding: 0 9px;
+  height: 30px; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--muted-foreground); background: var(--secondary);
+}
+.nd-select-wrap select {
+  max-width: 112px; min-width: 76px;
+  appearance: none; outline: none;
+  font-size: 11px; color: var(--foreground);
+  background: transparent; cursor: pointer;
+}
+.nd-select-wrap option { background: var(--panel); color: var(--foreground); }
+.nd-console-output {
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--primary) 2%, transparent), transparent 35%);
+}
+.nd-console-output > div { min-height: 20px; }
+@media (max-width: 1100px) {
+  .nd-sidebar { width: 205px; }
+  .nd-console-header { gap: 6px; padding-inline: 10px; }
+  .nd-console-tools { gap: 5px; }
+  .nd-dock { gap: 3px; }
+  .nd-dock-action { padding-inline: 9px; }
+  .nd-editor-meta { gap: 6px; padding-left: 5px; }
+}
+@media (max-width: 840px) {
+  .nd-workbench { gap: 8px; padding-inline: 8px; padding-bottom: 8px; }
+  .nd-right { gap: 8px; }
+  .nd-sidebar { width: 170px; }
+  .nd-editor-meta { font-size: 10px; gap: 5px; }
+  .nd-attachment-status { padding-inline: 5px; }
+  .nd-dock { right: 10px; bottom: 10px; padding: 4px; gap: 2px; }
+  .nd-dock-handle { width: 23px; height: 34px; }
+  .nd-dock-run { height: 34px; padding-inline: 8px; }
+  .nd-dock-action { height: 34px; padding-inline: 7px; }
+  .nd-dock-action[aria-label="Import Lua script"],
+  .nd-dock-action[aria-label="Save Lua script"],
+  .nd-dock-action[aria-label="Clear editor"] { width: 32px; }
+  .nd-console-tools .nd-select-wrap:first-of-type { display: none; }
+  .nd-console-shell { height: 190px; }
+}
+@media (max-width: 620px) {
+  .nd-sidebar { width: 145px; }
+  .nd-console-tools .nd-select-wrap { display: none; }
+  .nd-editor-meta > span:first-child { display: none; }
+}
