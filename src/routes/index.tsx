@@ -48,7 +48,11 @@ function Studio() {
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   });
-  useEffect(() => logEnd.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" }), [ws.logs.length, reduce]);
+  useEffect(() => {
+    // Effects may only return a cleanup function or undefined. Never return
+    // the result of the DOM scroll call, which can crash React on navigation.
+    logEnd.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }, [ws.logs.length, reduce]);
 
   return (
     <div className="studio-layout flex min-h-0 flex-1 flex-col gap-3 p-3 pt-1">
