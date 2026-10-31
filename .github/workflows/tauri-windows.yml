@@ -14,11 +14,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Upgrade npm
+        run: npm install --global npm@latest
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: npm install --no-audit --no-fund
+      - name: Install frontend dependencies
+        shell: pwsh
+        run: |
+          npm --version
+          npm install --legacy-peer-deps --no-audit --no-fund --loglevel verbose
       - run: npm run desktop:build:web
       - run: npx tauri build --bundles nsis
       - uses: actions/upload-artifact@v4
