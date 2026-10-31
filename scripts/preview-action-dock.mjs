@@ -31,6 +31,7 @@ try {
   await page.getByText("1 attached").waitFor();
   await page.getByRole("button", { name: "Execute demo script" }).click();
   await page.getByText("Demo completed • no code was executed on a client").waitFor();
+  await page.waitForTimeout(620);
   await page.screenshot({ path: "screenshots/noethara-dock-preview-1280.png", fullPage: true, animations: "disabled" });
   console.log("SCREENSHOT desktop 1280x800");
 
@@ -56,12 +57,19 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Attach demo client" }).click();
   await page.getByRole("button", { name: "Execute demo script" }).click();
+  await page.waitForTimeout(620);
   await page.screenshot({ path: "screenshots/noethara-dock-preview-980.png", fullPage: true, animations: "disabled" });
   console.log("SCREENSHOT compact desktop 980x680");
 
   const data = Buffer.from("print('import test')", "utf8");
-  await page.locator('input[aria-label="Select script to import"]').setInputFiles({ name: "sample.lua", mimeType: "text/plain", buffer: data });
-  await page.getByRole("tab", { name: "sample.lua" }).waitFor();
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import Lua script" }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ name: "sample.lua", mimeType: "text/plain", buffer: data });
+  await page.waitForTimeout(750);
+  console.log("IMPORT DEBUG", JSON.stringify(await page.locator('[aria-label="Open files"] [role="tab"]').evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")))));
+  console.log("IMPORT DEBUG console entry", await page.getByText("Imported sample.lua into workspace").count());
+  await page.locator('[aria-label="Open files"] [role="tab"][aria-label="sample.lua"]').waitFor({ state: "attached", timeout: 10000 });
   console.log("PASS import Lua file from disk");
 
   await page.getByRole("tab", { name: "Discover", exact: true }).click();
