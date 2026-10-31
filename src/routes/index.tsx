@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Studio — Noethara Lua Workspace" },
       { name: "description", content: "Write, organize and preview Lua scripts in a calm, premium desktop-style workspace." },
       { property: "og:title", content: "Studio — Noethara Lua Workspace" },
@@ -47,9 +49,9 @@ function Studio() {
   useEffect(() => logEnd.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" }), [ws.logs.length, reduce]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 pt-1">
-      <div className="flex min-h-0 flex-1 gap-3">
-        <div className="float-card w-60 shrink-0"><div className="cut-br h-full"><FileTree /></div></div>
+    <div className="studio-layout flex min-h-0 flex-1 flex-col gap-3 p-3 pt-1">
+      <div className="studio-main flex min-h-0 flex-1 gap-3">
+        <div className="studio-tree float-card w-60 shrink-0"><div className="cut-br h-full"><FileTree /></div></div>
         <div className="float-card flex min-w-0 flex-1">
         <section className="cut-bl flex min-w-0 flex-1 flex-col bg-panel-deep p-2">
           <div role="tablist" aria-label="Open files" className="flex items-center gap-1 rounded-xl border border-border bg-panel px-2 py-1.5" style={{ boxShadow: "inset 0 1px 0 oklch(1 0 0 / 9%)" }}>
@@ -108,7 +110,7 @@ function Studio() {
       </div>
 
       {/* Console + run bar */}
-      <div className="flex gap-3">
+      <div className="studio-bottom flex gap-3">
         <div className="float-card min-w-0 flex-1"><div className="cut-tr h-full bg-panel px-5 py-3">
           <button onClick={() => setConsoleOpen((o) => !o)} className="flex items-center gap-2 text-[11px] font-medium tracking-[0.2em] text-muted-foreground hover:text-foreground">
             <TerminalSquare className="h-3.5 w-3.5" /> CONSOLE

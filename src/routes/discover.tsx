@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/discover")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Discover Lua templates — Noethara" },
       { name: "description", content: "Browse a library of reusable Lua templates: utilities, data structures, text tools and algorithms." },
       { property: "og:title", content: "Discover Lua templates — Noethara" },

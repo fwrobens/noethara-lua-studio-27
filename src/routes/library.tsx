@@ -8,6 +8,8 @@ import { useWorkspace } from "@/components/noethara/workspace";
 export const Route = createFileRoute("/library")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Library — Noethara" },
       { name: "description", content: "Your saved Lua templates, ready to open in the Noethara studio." },
       { property: "og:title", content: "Library — Noethara" },
