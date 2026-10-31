@@ -1,205 +1,284 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Link2, ChevronUp, FolderOpen, Plus, Save, Trash2, TerminalSquare, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertCircle, AlertTriangle, ChevronDown, CircleCheck, FilePlus2, Play, Plus, TerminalSquare, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { ActionDock } from "@/components/noethara/ActionDock";
 import { DepthTab, spring } from "@/components/noethara/DepthTabs";
 import { Editor } from "@/components/noethara/Editor";
 import { FileTree } from "@/components/noethara/FileTree";
-import { FileIcon, PlayIcon } from "@/components/noethara/icons";
-import { mockRun, useWorkspace } from "@/components/noethara/workspace";
-import { Button } from "@/components/ui/button";
+import { FileIcon } from "@/components/noethara/icons";
+import { mockRun, useWorkspace, type LogLine } from "@/components/noethara/workspace";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
       { title: "Studio — Noethara Lua Workspace" },
-      { name: "description", content: "Write, organize and preview Lua scripts in a calm, premium desktop-style workspace." },
-      { property: "og:title", content: "Studio — Noethara Lua Workspace" },
-      { property: "og:description", content: "Write, organize and preview Lua scripts in a calm, premium desktop-style workspace." },
+      { name: "description", content: "Edit and organize Lua scripts in Noethara Studio." },
     ],
   }),
   component: Studio,
 });
 
+type LevelFilter = "all" | LogLine["kind"];
 function Studio() {
   const ws = useWorkspace();
   const reduce = useReducedMotion();
-  const [consoleOpen, setConsoleOpen] = useState(true);
   const [attached, setAttached] = useState(false);
   const [running, setRunning] = useState(false);
-  const [mode, setMode] = useState<"Preview" | "Sandbox">("Preview");
+  const [consoleOpen, setConsoleOpen] = useState(true);
+  const [level, setLevel] = useState<LevelFilter>("all");
+  const [client, setClient] = useState("all");
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const editorBounds = useRef<HTMLDivElement>(null);
+  const importInput = useRef<HTMLInputElement>(null);
   const logEnd = useRef<HTMLDivElement>(null);
-  const active = ws.nodes.find((n) => n.id === ws.activeId);
+  const active = ws.nodes.find((node) => node.id === ws.activeId && node.type === "file");
+  const visibleLogs = ws.logs.filter((line) => level === "all" || line.kind === level);
+  const errorCount = ws.logs.filter((line) => line.kind === "error").length;
+  const warnCount = ws.logs.filter((line) => line.kind === "warn").length;
 
   const run = () => {
     if (!active || running) return;
     setRunning(true);
     setConsoleOpen(true);
-    ws.log(`▶ ${active.name} (mock ${mode.toLowerCase()} run)`, "info");
-    mockRun(active.content ?? "").forEach((l, i) => setTimeout(() => ws.log(l), 180 * (i + 1)));
-    setTimeout(() => setRunning(false), 600);
+    ws.log("Running " + active.name + " in demo preview", "info");
+    for (const output of mockRun(active.content ?? "")) ws.log(output, "out");
+    ws.log("Demo completed • no code was executed on a client", "info");
+    window.setTimeout(() => setRunning(false), 450);
   };
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.key === "Enter" && run();
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
+    const handler = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        run();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
   });
+
   useEffect(() => {
-    // Effects may only return a cleanup function or undefined. Never return
-    // the result of the DOM scroll call, which can crash React on navigation.
-    logEnd.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
-  }, [ws.logs.length, reduce]);
+    logEnd.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "instant" : "smooth" });
+  }, [ws.logs.length, reduce, consoleOpen, level]);
+
+  const toggleAttach = () => {
+    setAttached((value) => !value);
+    setConsoleOpen(true);
+    ws.log(attached ? "Demo client detached" : "Demo client attached • preview only", "info");
+  };
+
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) {
+        ws.log("Import failed: file exceeds 2 MB", "error");
+        return;
+      }
+      const text = await file.text();
+      const name = file.name.replace(/[^\w.() -]/g, "_");
+      ws.create("file", null, name, text);
+      ws.log("Imported " + name + " into workspace", "info");
+    } catch {
+      ws.log("Could not open the selected file", "error");
+    } finally {
+      event.target.value = "";
+    }
+  };
+
+  const saveActive = () => {
+    if (!active) return;
+    const url = URL.createObjectURL(new Blob([active.content ?? ""], { type: "text/plain;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = active.name.endsWith(".lua") || active.name.endsWith(".luau") ? active.name : active.name + ".lua";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    ws.log("Saved " + active.name + " to Downloads", "info");
+  };
+
+  const clearActive = () => {
+    if (!active) return;
+    if (!window.confirm("Clear all code in " + active.name + "? This cannot be undone.")) return;
+    ws.update(active.id, "");
+    setCursor({ line: 1, col: 1 });
+    ws.log("Cleared editor for " + active.name, "info");
+  };
 
   return (
-    <div className="studio-layout flex min-h-0 flex-1 flex-col gap-3 p-3 pt-1">
-      <div className="studio-main flex min-h-0 flex-1 gap-3">
-        <div className="studio-tree float-card w-60 shrink-0"><div className="cut-br h-full"><FileTree /></div></div>
-        <div className="float-card flex min-w-0 flex-1">
-        <section className="cut-bl flex min-w-0 flex-1 flex-col bg-panel-deep p-2">
-          <div role="tablist" aria-label="Open files" className="flex items-end gap-1 border-b border-border bg-panel px-2 pt-1.5">
-            <AnimatePresence initial={false}>
-              {ws.openTabs.map((id) => {
-                const n = ws.nodes.find((x) => x.id === id);
-                if (!n) return null;
-                const isActive = id === ws.activeId;
-                return (
-                  <motion.div key={id} layout={!reduce} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={spring}>
-                    <DepthTab
-                      layoutId="file-tab-active"
-                      active={isActive}
-                      label={n.name}
-                      onClick={() => ws.setActiveId(id)}
-                      className="cut-tab h-9 rounded-none pl-4 pr-3 text-sm"
-                      trailing={
-                        <button
-                          aria-label={`Close ${n.name}`}
-                          onClick={(e) => (e.stopPropagation(), ws.closeTab(id))}
-                          className="grid h-5 w-5 place-items-center rounded opacity-60 hover:bg-background/20 hover:opacity-100"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      }
-                    >
-                      <FileIcon size={16} active={isActive} />
-                      <span>{n.name}</span>
-                    </DepthTab>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-            <motion.button
-              aria-label="New file"
-              whileHover={{ y: -2 }}
-              whileTap={{ y: 1, scale: 0.92 }}
-              transition={spring}
-              onClick={() => ws.create("file", null, `script${ws.nodes.length + 1}.lua`, "-- new script\nprint(\"Hello\")")}
-              className="ml-1 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <Plus className="h-4 w-4" />
-            </motion.button>
-          </div>
-          <AnimatePresence mode="wait">
-            {active ? (
-              <motion.div key={active.id} className="flex min-h-0 flex-1" initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? {} : { opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-                <Editor value={active.content ?? ""} onChange={(v) => ws.update(active.id, v)} />
-              </motion.div>
-            ) : (
-              <div className="grid flex-1 place-items-center text-sm text-muted-foreground">Open a file from the workspace to start editing.</div>
-            )}
-          </AnimatePresence>
-        </section>
-        </div>
-      </div>
+    <div className="nd-workbench flex min-h-0 flex-1 gap-3 overflow-hidden px-3 pb-3 pt-1">
+      <aside className="nd-sidebar flex w-[232px] shrink-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-panel">
+        <FileTree />
+      </aside>
 
-      {/* Console + run bar */}
-      <div className="studio-bottom flex gap-3">
-        <div className="float-card min-w-0 flex-1"><div className="cut-tr h-full bg-panel px-5 py-3">
-          <button onClick={() => setConsoleOpen((o) => !o)} className="flex items-center gap-2 text-[11px] font-medium tracking-[0.2em] text-muted-foreground hover:text-foreground">
-            <TerminalSquare className="h-3.5 w-3.5" /> CONSOLE
-            <motion.span animate={{ rotate: consoleOpen ? 0 : 180 }} transition={spring}><ChevronUp className="h-3.5 w-3.5" /></motion.span>
-          </button>
-          <AnimatePresence initial={false}>
-            {consoleOpen && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 112, opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring} className="overflow-y-auto font-mono text-[12.5px] leading-5">
-                <div className="pt-2">
-                  {ws.logs.length === 0 && <p className="text-muted-foreground/60">Press Run to see mock output here.</p>}
-                  <AnimatePresence initial={false}>
-                    {ws.logs.map((l) => (
-                      <motion.div key={l.id} initial={reduce ? false : { opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex gap-4">
-                        <span className="text-muted-foreground/60">[{l.time}]</span>
-                        <span className={cn(l.kind === "info" ? "text-primary" : l.kind === "error" ? "text-destructive" : "text-foreground")}>{l.text}</span>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                  <div ref={logEnd} />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div></div>
-        <div className="float-card"><div className="cut-tl-br flex h-full items-center bg-panel pl-3">
-        <div className="flex items-center gap-3 px-5">
-          <BarBtn label="Save" onClick={() => ws.log(`Saved ${active?.name ?? "nothing"} (mock)`, "info")}><Save className="h-4 w-4" /></BarBtn>
-          <BarBtn label="Open folder" onClick={() => ws.log("Open folder is a mock action", "info")}><FolderOpen className="h-4 w-4" /></BarBtn>
-          <Button variant="outline" aria-label={attached ? "Detach" : "Attach"} onClick={() => { setAttached(!attached); setConsoleOpen(true); ws.log(attached ? "Detached from demo session" : "Attached to demo session (simulated)", "info"); }}><Link2 />{attached ? "Detach" : "Attach"}</Button>
-          <BarBtn label="Clear console" onClick={ws.clearLogs}><Trash2 className="h-4 w-4" /></BarBtn>
-        </div>
-        <div className="flex items-center gap-5 border-l border-border px-5">
-          <motion.button
-            whileHover={{ y: -2 }}
-            whileTap={{ y: 1, scale: 0.96 }}
-            transition={spring}
-            onClick={() => setMode((m) => (m === "Preview" ? "Sandbox" : "Preview"))}
-            className="flex h-11 items-center gap-2 rounded-xl border border-border bg-secondary px-4 text-sm"
-            style={{ boxShadow: "var(--shadow-lift)" }}
-          >
-            Mode: <span className="text-primary">{mode}</span>
-          </motion.button>
-          <span className="session-status flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
-            <span className="h-2 w-2 rounded-full bg-success" /> {attached ? "Injected · demo" : "Demo session"}
-          </span>
-          <motion.button
-            onClick={run}
-            disabled={!active}
-            whileHover={reduce ? {} : { scale: 1.06, y: -2 }}
-            whileTap={reduce ? {} : { scale: 0.94, y: 1 }}
-            transition={spring}
-            aria-label="Run"
-            className="my-3 grid h-16 w-16 place-items-center rounded-full text-primary-foreground disabled:opacity-50"
-            style={{ background: "var(--gradient-primary)", boxShadow: "var(--glow), var(--shadow-lift)" }}
-          >
-            <motion.span animate={running && !reduce ? { scale: [1, 0.85, 1] } : { scale: 1 }} transition={{ duration: 0.5 }}>
-              <PlayIcon size={26} />
-            </motion.span>
-          </motion.button>
-          <div className="pr-1">
-            <div className="text-lg font-semibold">Run</div>
-            <div className="text-xs text-muted-foreground">Ctrl ↵</div>
+      <div className="nd-right flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <section className="nd-editor-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-panel-deep">
+          <div className="nd-editor-header flex h-[48px] shrink-0 items-center justify-between border-b border-border/70 bg-panel px-3">
+            <div role="tablist" aria-label="Open files" className="nd-file-tabs flex min-w-0 flex-1 items-end gap-1 overflow-x-auto pt-1">
+              <AnimatePresence initial={false}>
+                {ws.openTabs.map((id) => {
+                  const node = ws.nodes.find((file) => file.id === id);
+                  if (!node) return null;
+                  return (
+                    <motion.div
+                      key={id}
+                      layout={!reduce}
+                      initial={{ opacity: 0, x: -7 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, scale: 0.96 }}
+                      transition={spring}
+                      className="shrink-0"
+                    >
+                      <DepthTab
+                        layoutId="file-tab-active"
+                        active={id === ws.activeId}
+                        label={node.name}
+                        onClick={() => { ws.setActiveId(id); setCursor({ line: 1, col: 1 }); }}
+                        className="cut-tab h-[38px] gap-1.5 rounded-none pl-4 pr-3 text-[12px]"
+                        trailing={
+                          <button
+                            type="button"
+                            aria-label={"Close " + node.name}
+                            onClick={(event) => { event.stopPropagation(); ws.closeTab(id); }}
+                            className="grid h-5 w-5 place-items-center rounded-md text-muted-foreground/70 hover:bg-accent hover:text-foreground"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        }
+                      >
+                        <FileIcon active={id === ws.activeId} size={14} />
+                        <span className="max-w-[135px] truncate">{node.name}</span>
+                      </DepthTab>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+              <button
+                type="button"
+                aria-label="Create script"
+                onClick={() => ws.create("file", null, "script" + (ws.nodes.length + 1) + ".lua", "-- New Lua script\nprint(\"Hello from Noethara\")")}
+                className="mb-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-primary"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="nd-editor-meta ml-2 flex shrink-0 items-center gap-3 pl-3 font-mono text-[11px] text-muted-foreground">
+              <span aria-label="Caret position">Ln {cursor.line}, Col {cursor.col}</span>
+              <span className="h-4 w-px bg-border" />
+              <span className={"nd-attachment-status flex items-center gap-1.5 rounded-md px-2.5 py-1 font-sans text-[11px] font-medium " + (attached ? "is-attached" : "")}>
+                <span className={"h-1.5 w-1.5 rounded-full " + (attached ? "bg-success" : "bg-muted-foreground/40")} />
+                {attached ? "1 attached" : "0 attached"}
+                <ChevronDown className="h-3 w-3 opacity-60" />
+              </span>
+            </div>
           </div>
-        </div>
-        </div></div>
+          <div className="nd-editor-stage relative flex min-h-0 flex-1" ref={editorBounds}>
+            {active ? (
+              <Editor
+                value={active.content ?? ""}
+                onChange={(text) => ws.update(active.id, text)}
+                onCursorChange={(line, col) => setCursor({ line, col })}
+              />
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
+                <FilePlus2 className="h-8 w-8 text-primary/60" />
+                <span className="text-sm">Select a script to start editing</span>
+              </div>
+            )}
+            <ActionDock
+              boundsRef={editorBounds}
+              attached={attached}
+              running={running}
+              canEdit={!!active}
+              onRun={run}
+              onAttach={toggleAttach}
+              onImport={() => importInput.current?.click()}
+              onSave={saveActive}
+              onClear={clearActive}
+            />
+            <input ref={importInput} hidden type="file" accept=".lua,.luau,.txt,text/plain" aria-label="Select script to import" onChange={importFile} />
+          </div>
+        </section>
+
+        <section className="nd-console-shell flex h-[210px] min-h-[165px] shrink-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-panel">
+          <div className="nd-console-header flex min-h-[48px] shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4">
+            <button
+              type="button"
+              onClick={() => setConsoleOpen((isOpen) => !isOpen)}
+              aria-label={consoleOpen ? "Collapse console" : "Expand console"}
+              className="flex items-center gap-2 text-[12px] font-semibold text-foreground"
+            >
+              <TerminalSquare className="h-4 w-4 text-primary" />
+              Console
+              <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground">{ws.logs.length} lines</span>
+              <motion.span animate={{ rotate: consoleOpen ? 0 : -90 }}>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+              </motion.span>
+            </button>
+            <div className="nd-console-tools flex items-center gap-2">
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title="Errors"><AlertCircle className="h-3.5 w-3.5 text-destructive" />{errorCount}</span>
+              <span className="mr-2 flex items-center gap-1 text-[11px] text-muted-foreground" title="Warnings"><AlertTriangle className="h-3.5 w-3.5 text-amber-400" />{warnCount}</span>
+              <label className="nd-select-wrap">
+                <span className="sr-only">Client filter</span>
+                <select aria-label="Console client" value={client} onChange={(event) => setClient(event.target.value)}>
+                  <option value="all">All clients</option>
+                  <option value="demo">Demo session</option>
+                </select>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </label>
+              <label className="nd-select-wrap">
+                <span className="sr-only">Log level filter</span>
+                <select aria-label="Console log level" value={level} onChange={(event) => setLevel(event.target.value as LevelFilter)}>
+                  <option value="all">All levels</option>
+                  <option value="info">Info</option>
+                  <option value="out">Output</option>
+                  <option value="warn">Warnings</option>
+                  <option value="error">Errors</option>
+                </select>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </label>
+              <button type="button" aria-label="Clear console" onClick={ws.clearLogs} className="nd-console-clear grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          {consoleOpen && (
+            <div className="nd-console-output min-h-0 flex-1 overflow-y-auto px-4 py-3 font-mono text-[11.5px] leading-6">
+              {visibleLogs.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
+                  <TerminalSquare className="mb-1 h-5 w-5 text-primary/50" />
+                  <span>{ws.logs.length ? "No log entries match this filter" : "Console ready"}</span>
+                  <span className="text-[10px] opacity-65">Use Execute to preview script output locally.</span>
+                </div>
+              ) : (
+                <AnimatePresence initial={false}>
+                  {visibleLogs.map((line) => (
+                    <motion.div key={line.id} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4">
+                      <span className="shrink-0 text-muted-foreground/50">{line.time}</span>
+                      <span className={cn(
+                        "flex min-w-0 gap-2 break-words",
+                        line.kind === "error" ? "text-destructive" : line.kind === "warn" ? "text-amber-400" : line.kind === "info" ? "text-primary" : "text-foreground/85"
+                      )}>
+                        {line.kind === "info" && <CircleCheck className="mt-1 h-3 w-3 shrink-0" />}
+                        {line.text}
+                      </span>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              )}
+              <div ref={logEnd} />
+            </div>
+          )}
+          <div className="nd-console-status flex h-[25px] shrink-0 items-center justify-between border-t border-border/60 px-4 font-mono text-[10px] text-muted-foreground/70">
+            <span><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-success" />Console online · demo preview</span>
+            <span>Lua / Luau</span>
+          </div>
+        </section>
       </div>
     </div>
-  );
-}
-
-function BarBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <motion.button
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      whileHover={{ y: -2 }}
-      whileTap={{ y: 1, scale: 0.94 }}
-      transition={spring}
-      className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-secondary text-muted-foreground hover:text-foreground"
-      style={{ boxShadow: "var(--shadow-lift)" }}
-    >
-      {children}
-    </motion.button>
   );
 }
