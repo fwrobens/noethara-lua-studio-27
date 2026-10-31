@@ -23,6 +23,7 @@ export function DepthTab({
   trailing?: ReactNode;
 }) {
   const reduce = useReducedMotion();
+  const isFileTab = layoutId === "file-tab-active";
   return (
     <motion.div
       role="tab"
@@ -36,8 +37,9 @@ export function DepthTab({
       whileTap={reduce ? {} : { y: 1, scale: 0.96 }}
       transition={spring}
       className={cn(
-        "group relative flex cursor-pointer select-none items-center gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+        "group relative flex cursor-pointer select-none items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isFileTab ? "rounded-none" : "rounded-xl",
+        active ? (isFileTab ? "font-medium text-foreground" : "text-primary-foreground") : "text-muted-foreground hover:text-foreground",
         className,
       )}
     >
@@ -45,13 +47,13 @@ export function DepthTab({
         <motion.span
           layoutId={layoutId}
           transition={reduce ? { duration: 0 } : spring}
-          className={cn("absolute inset-0 -z-0 rounded-xl", layoutId === "file-tab-active" && "editor-tab-surface")}
-          style={layoutId === "file-tab-active" ? undefined : { background: "var(--gradient-primary)", boxShadow: "var(--glow), var(--shadow-lift)" }}
+          className={cn("absolute inset-0 -z-0", isFileTab ? "editor-tab-surface" : "rounded-xl")}
+          style={isFileTab ? undefined : { background: "var(--gradient-primary)", boxShadow: "var(--glow), var(--shadow-lift)" }}
         />
       )}
       {!active && (
         <span
-          className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-active:opacity-100"
+          className={cn("absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-active:opacity-100", isFileTab ? "rounded-none" : "rounded-xl")}
           style={{ boxShadow: "var(--shadow-lift)", background: "color-mix(in oklab, var(--foreground) 4%, transparent)" }}
         />
       )}
