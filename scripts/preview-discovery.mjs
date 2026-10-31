@@ -60,14 +60,30 @@ try {
   await page.locator("article.nd-discover-card").first().waitFor({ timeout: 25000 });
   console.log("PASS live page navigation");
 
-  await page.getByRole("button", { name: "View script" }).first().click();
-  await page.getByRole("dialog", { name: /^Script details/ }).waitFor();
-  await page.getByText("Read-only · not executed").waitFor();
+  await page.getByRole("button", { name: "Details", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: /^Script details/ });
+  await dialog.waitFor();
+  for (const metric of ["Views", "Likes", "Dislikes", "Created"]) {
+    await dialog.getByText(metric, { exact: true }).waitFor();
+  }
+  await dialog.getByRole("button", { name: "Copy script source" }).waitFor();
+  await dialog.getByRole("button", { name: "Open in editor" }).waitFor();
   await page.screenshot({ path: "screenshots/noethara-discover-details.png", fullPage: true, animations: "disabled" });
-  console.log("PASS script details dialog");
-  await page.getByRole("button", { name: "Open in Studio" }).click();
+  console.log("PASS reference-style script details popup and code preview");
+  await dialog.getByRole("button", { name: "Open in editor" }).click();
   await page.getByRole("toolbar", { name: "Movable editor action dock" }).waitFor({ timeout: 15000 });
-  console.log("PASS open script in editor without executing");
+  const tabCount = await page.locator('[aria-label="Open files"] [role="tab"]').count();
+  assert.ok(tabCount >= 3, "Open in editor must create a new file tab");
+  console.log("PASS open script in NEW editor tab without execution");
+
+  await page.getByRole("tab", { name: "Discover", exact: true }).click();
+  await page.locator("article.nd-discover-card").first().waitFor({ timeout: 20000 });
+  const executeButton = page.getByRole("button", { name: /^Execute demo / }).first();
+  await executeButton.click();
+  await page.getByRole("toolbar", { name: "Movable editor action dock" }).waitFor({ timeout: 15000 });
+  await page.getByText("Demo preview finished").waitFor({ timeout: 15000 });
+  console.log("PASS per-card Execute button opens editor and logs SAFE demo preview");
+
   assert.deepEqual(errors, [], "Discovery frontend produced runtime errors");
   console.log("Live discovery integration tests passed.");
 } finally {
