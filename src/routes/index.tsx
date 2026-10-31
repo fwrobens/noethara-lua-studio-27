@@ -110,13 +110,16 @@ function Studio() {
   };
 
   return (
-    <div className="nd-workbench flex min-h-0 flex-1 gap-3 overflow-hidden px-3 pb-3 pt-1">
-      <aside className="nd-sidebar flex w-[232px] shrink-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-panel">
-        <FileTree />
-      </aside>
+    <div className="nd-workbench flex min-h-0 flex-1 gap-3 overflow-hidden px-3 pb-3 pt-2">
+      <div className="nd-sidebar-frame nd-panel-shadow flex w-[232px] shrink-0 min-h-0">
+        <aside className="nd-sidebar flex h-full min-h-0 w-full flex-col overflow-hidden border border-border/70 bg-panel">
+          <FileTree />
+        </aside>
+      </div>
 
       <div className="nd-right flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        <section className="nd-editor-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-panel-deep">
+        <div className="nd-editor-frame nd-panel-shadow flex min-h-0 min-w-0 flex-1">
+          <section className="nd-editor-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/70 bg-panel-deep">
           <div className="nd-editor-header flex h-[48px] shrink-0 items-center justify-between border-b border-border/70 bg-panel px-3">
             <div role="tablist" aria-label="Open files" className="nd-file-tabs flex min-w-0 flex-1 items-end gap-1 overflow-x-auto pt-1">
               <AnimatePresence initial={false}>
@@ -202,9 +205,11 @@ function Studio() {
             />
             <input ref={importInput} hidden type="file" accept=".lua,.luau,.txt,text/plain" aria-label="Select script to import" onChange={importFile} />
           </div>
-        </section>
+          </section>
+        </div>
 
-        <section className="nd-console-shell flex h-[210px] min-h-[165px] shrink-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-panel">
+        <div className="nd-console-frame nd-panel-shadow flex h-[210px] min-h-[165px] shrink-0">
+          <section className="nd-console-shell flex h-full w-full flex-col overflow-hidden border border-border/70 bg-panel">
           <div className="nd-console-header flex min-h-[48px] shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4">
             <button
               type="button"
@@ -277,7 +282,8 @@ function Studio() {
             <span><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-success" />Console online · demo preview</span>
             <span>Lua / Luau</span>
           </div>
-        </section>
+          </section>
+        </div>
       </div>
     </div>
   );
