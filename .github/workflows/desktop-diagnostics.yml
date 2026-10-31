@@ -26,6 +26,11 @@ jobs:
         run: node scripts/desktop-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
+          name: Noethara-Page-Screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: Noethara-Desktop-Debug-JS
           path: dist-desktop/
           if-no-files-found: error
