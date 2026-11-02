@@ -1,8 +1,6 @@
-import { AnimatePresence, motion } from "motion/react";
 import { ChevronRight, FilePlus, FolderPlus, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { spring } from "./DepthTabs";
 import { FileIcon, FolderIcon } from "./icons";
 import { useWorkspace, type Node } from "./workspace";
 
@@ -49,13 +47,11 @@ export function FileTree() {
     setDraft({ parentId, type });
   };
 
-  // Avoid layout measurements on every file switch; CPU/GPU stalls can block clicks.
-  const rowAnim = {};
 
   const renderLevel = (pid: string | null, depth: number) => (
-    <AnimatePresence initial={false}>
+    <>
       {draft && draft.parentId === pid && (
-        <motion.div key="draft" {...rowAnim} className="overflow-hidden">
+        <div key="draft" className="overflow-hidden">
           <div className="flex items-center gap-2 py-1.5 pr-2" style={{ paddingLeft: 12 + depth * 14 }}>
             {draft.type === "folder" ? <FolderIcon size={17} /> : <FileIcon size={17} />}
             <NameInput
@@ -66,13 +62,13 @@ export function FileTree() {
               }}
             />
           </div>
-        </motion.div>
+        </div>
       )}
       {children(pid).map((n) => {
         const isOpen = expanded.has(n.id);
         const active = ws.activeId === n.id;
         return (
-          <motion.div key={n.id} {...rowAnim} className="overflow-hidden">
+          <div key={n.id} className="overflow-hidden">
             <div
               onClick={() => (n.type === "folder" ? toggle(n.id) : ws.open(n.id))}
               onDoubleClick={() => setEditing(n.id)}
@@ -83,18 +79,13 @@ export function FileTree() {
               style={{ paddingLeft: 10 + depth * 14 }}
             >
               {active && (
-                <motion.span
-                  layoutId="tree-active"
-                  transition={spring}
-                  className="absolute bottom-1 left-0 top-1 w-0.5 bg-primary"
-                  
-                />
+                <span className="pointer-events-none absolute bottom-1 left-0 top-1 w-0.5 bg-primary" />
               )}
               <span className="relative flex w-3 justify-center">
                 {n.type === "folder" && (
-                  <motion.span animate={{ rotate: isOpen ? 90 : 0 }} transition={spring}>
+                  <span className="inline-flex transition-transform duration-150" style={{ transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>
                     <ChevronRight className="h-3 w-3" />
-                  </motion.span>
+                  </span>
                 )}
               </span>
               <span className={cn("relative", active && "text-primary")}>
@@ -125,22 +116,18 @@ export function FileTree() {
               </span>
             </div>
             {n.type === "folder" && (
-              <AnimatePresence initial={false}>
+              <>
                 {isOpen && (
-                  <motion.div
-                    key="kids"
-                    initial={false}
-                    className="overflow-hidden"
-                  >
+                  <div key="kids" className="overflow-hidden">
                     {renderLevel(n.id, depth + 1)}
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
+              </>
             )}
-          </motion.div>
+          </div>
         );
       })}
-    </AnimatePresence>
+    </>
   );
 
   return (
@@ -160,20 +147,17 @@ export function FileTree() {
 
 export function IconBtn({ label, onClick, children, danger }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean }) {
   return (
-    <motion.button
+    <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
-      whileHover={{ y: -1 }}
-      whileTap={{ y: 1, scale: 0.92 }}
-      transition={spring}
       className={cn(
         "grid h-6 w-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
         danger && "hover:text-destructive",
       )}
     >
       {children}
-    </motion.button>
+    </button>
   );
 }
