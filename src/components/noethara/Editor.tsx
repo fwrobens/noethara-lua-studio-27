@@ -55,7 +55,6 @@ export function Editor({ value, onChange, onCursorChange }: { value: string; onC
           onChange={(e) => { onChange(e.target.value); updateCursor(e.currentTarget); }}
           onClick={(e) => updateCursor(e.currentTarget)}
           onKeyUp={(e) => updateCursor(e.currentTarget)}
-          onSelect={(e) => updateCursor(e.currentTarget)}
           onScroll={(e) => {
             const t = e.currentTarget;
             if (pre.current) (pre.current.scrollTop = t.scrollTop), (pre.current.scrollLeft = t.scrollLeft);
