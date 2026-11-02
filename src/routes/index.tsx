@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { AlertCircle, AlertTriangle, ChevronDown, CircleCheck, FilePlus2, Play, Plus, TerminalSquare, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ActionDock } from "@/components/noethara/ActionDock";
-import { DepthTab, spring } from "@/components/noethara/DepthTabs";
+import { DepthTab } from "@/components/noethara/DepthTabs";
 import { Editor } from "@/components/noethara/Editor";
 import { FileTree } from "@/components/noethara/FileTree";
 import { FileIcon } from "@/components/noethara/icons";
@@ -25,7 +25,7 @@ type LevelFilter = "all" | LogLine["kind"];
 function Studio() {
   const ws = useWorkspace();
   const reduce = useReducedMotion();
-  const [attached, setAttached] = useState(false);
+  const { attached, setAttached } = ws;
   const [running, setRunning] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(true);
   const [level, setLevel] = useState<LevelFilter>("all");
@@ -68,16 +68,18 @@ function Studio() {
     }
   };
 
+  const runRef = useRef(run);
+  runRef.current = run;
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
-        run();
+        void runRef.current();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  });
+  }, []);
 
   useEffect(() => {
     logEnd.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "instant" : "smooth" });
@@ -156,20 +158,11 @@ function Studio() {
           <section className="nd-editor-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/70 bg-panel-deep">
           <div className="nd-editor-header flex h-[48px] shrink-0 items-center justify-between border-b border-border/70 bg-panel px-3">
             <div role="tablist" aria-label="Open files" className="nd-file-tabs flex min-w-0 flex-1 items-end gap-1 overflow-x-auto pt-1">
-              <AnimatePresence initial={false}>
-                {ws.openTabs.map((id) => {
+              {ws.openTabs.map((id) => {
                   const node = ws.nodes.find((file) => file.id === id);
                   if (!node) return null;
                   return (
-                    <motion.div
-                      key={id}
-                      layout={!reduce}
-                      initial={{ opacity: 0, x: -7 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
-                      transition={spring}
-                      className="shrink-0"
-                    >
+                    <div key={id} className="shrink-0">
                       <DepthTab
                         layoutId="file-tab-active"
                         active={id === ws.activeId}
@@ -190,10 +183,9 @@ function Studio() {
                         <FileIcon active={id === ws.activeId} size={14} />
                         <span className="max-w-[135px] truncate">{node.name}</span>
                       </DepthTab>
-                    </motion.div>
+                    </div>
                   );
                 })}
-              </AnimatePresence>
               <button
                 type="button"
                 aria-label="Create script"
@@ -218,7 +210,7 @@ function Studio() {
               <Editor
                 value={active.content ?? ""}
                 onChange={(text) => ws.update(active.id, text)}
-                onCursorChange={(line, col) => setCursor({ line, col })}
+                onCursorChange={(line, col) => setCursor((previous) => previous.line === line && previous.col === col ? previous : { line, col })}
               />
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -254,9 +246,9 @@ function Studio() {
               <TerminalSquare className="h-4 w-4 text-primary" />
               Console
               <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground">{ws.logs.length} lines</span>
-              <motion.span animate={{ rotate: consoleOpen ? 0 : -90 }}>
+              <span className="transition-transform duration-150" style={{ transform: consoleOpen ? "rotate(0)" : "rotate(-90deg)" }}>
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              </motion.span>
+              </span>
             </button>
             <div className="nd-console-tools flex items-center gap-2">
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title="Errors"><AlertCircle className="h-3.5 w-3.5 text-destructive" />{errorCount}</span>
@@ -294,9 +286,9 @@ function Studio() {
                   <span className="text-[10px] opacity-65">Attach to the local runtime, then Execute to run Luau.</span>
                 </div>
               ) : (
-                <AnimatePresence initial={false}>
-                  {visibleLogs.map((line) => (
-                    <motion.div key={line.id} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4">
+                <>
+                  {visibleLogs.slice(-250).map((line) => (
+                    <div key={line.id} className="flex gap-4">
                       <span className="shrink-0 text-muted-foreground/50">{line.time}</span>
                       <span className={cn(
                         "flex min-w-0 gap-2 break-words",
@@ -305,9 +297,9 @@ function Studio() {
                         {line.kind === "info" && <CircleCheck className="mt-1 h-3 w-3 shrink-0" />}
                         {line.text}
                       </span>
-                    </motion.div>
+                    </div>
                   ))}
-                </AnimatePresence>
+                </>
               )}
               <div ref={logEnd} />
             </div>

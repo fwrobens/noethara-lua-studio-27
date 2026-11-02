@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { Minus, Square, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const desktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -23,6 +23,7 @@ export function TopNav() {
   const navigate = useNavigate();
   const [theme, setTheme] = useTheme();
   const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
   return (
     <header className="relative flex h-16 items-center px-5" onMouseDown={(event) => { if (desktop && event.target === event.currentTarget) getCurrentWindow().startDragging().catch(console.error); }}>
       <Link to="/" className="flex items-center gap-3 text-foreground">
@@ -32,7 +33,7 @@ export function TopNav() {
       <nav
         role="tablist"
         aria-label="Main"
-        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 gap-1 rounded-2xl border border-border bg-panel-deep/80 p-1.5 backdrop-blur"
+        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 gap-1 rounded-2xl border border-border bg-panel-deep/95 p-1.5"
         style={{ boxShadow: "var(--shadow-lift)" }}
       >
         {tabs.map(({ to, label, Icon }) => {

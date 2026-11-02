@@ -2,7 +2,7 @@ name: Aether Studio portable Windows ZIP
 on:
   workflow_dispatch:
   push:
-    branches: [feature/aether-native-luau-runtime]
+    branches: [feature/aether-native-luau-runtime, fix/desktop-nav-stability-rounding]
     paths:
       - ".github/workflows/aether-portable-windows.yml"
       - "native/AetherAPI/**"
@@ -59,7 +59,7 @@ jobs:
           Copy-Item $exe.FullName 'dist-portable/'
           Copy-Item $dll 'dist-portable/AetherAPI.dll'
           @'
-          AETHER / NOETHARA — WINDOWS LOCAL LUAU TEST APP
+          NOETHARA STABILITY / WINDOWS LOCAL LUAU TEST APP
           ==================================================
           1. Extract every file in this ZIP into the same directory.
           2. Open the Noethara Studio EXE.
@@ -77,6 +77,6 @@ jobs:
       - name: Upload portable app ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Aether-Noethara-Studio-Portable-Windows-x64
+          name: Noethara-Studio-Stability-Fix-Windows-x64
           path: dist-portable/
           if-no-files-found: error
