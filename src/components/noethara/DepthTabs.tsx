@@ -22,16 +22,16 @@ export function DepthTab({
     <div
       className={cn(
         "group relative flex shrink-0 select-none items-center gap-1 transition-[background-color,color,box-shadow] duration-150",
-        isFileTab ? "rounded-t-lg rounded-b-sm" : "rounded-xl",
+        isFileTab ? "rounded-none" : "rounded-xl",
         active ? (isFileTab ? "font-medium text-foreground" : "text-primary-foreground") : "text-muted-foreground hover:text-foreground",
         className,
       )}
     >
       {active ? (
-        <span aria-hidden className={cn("pointer-events-none absolute inset-0", isFileTab ? "editor-tab-surface rounded-t-lg rounded-b-sm" : "rounded-xl")}
+        <span aria-hidden className={cn("pointer-events-none absolute inset-0", isFileTab ? "editor-tab-surface" : "rounded-xl")}
           style={isFileTab ? undefined : { background: "var(--gradient-primary)", boxShadow: "var(--glow), var(--shadow-lift)" }} />
       ) : (
-        <span aria-hidden className={cn("pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100", isFileTab ? "rounded-lg" : "rounded-xl")}
+        <span aria-hidden className={cn("pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100", isFileTab ? "rounded-none" : "rounded-xl")}
           style={{ background: "color-mix(in oklab, var(--foreground) 4%, transparent)" }} />
       )}
       <button
@@ -41,7 +41,7 @@ export function DepthTab({
         aria-label={label}
         title={label}
         onClick={onClick}
-        className="relative z-10 flex h-full min-w-0 flex-1 items-center justify-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className={cn("relative z-10 flex h-full min-w-0 flex-1 items-center justify-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-primary/50", isFileTab ? "rounded-none" : "rounded-xl")}
       >
         {children}
       </button>
