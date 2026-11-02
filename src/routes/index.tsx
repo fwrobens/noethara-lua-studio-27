@@ -25,7 +25,7 @@ type LevelFilter = "all" | LogLine["kind"];
 function Studio() {
   const ws = useWorkspace();
   const reduce = useReducedMotion();
-  const [attached, setAttached] = useState(false);
+  const { attached, setAttached } = ws;
   const [running, setRunning] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(true);
   const [level, setLevel] = useState<LevelFilter>("all");
