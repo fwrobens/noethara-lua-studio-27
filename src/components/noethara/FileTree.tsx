@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronRight, FilePlus, FolderPlus, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,6 @@ function NameInput({ initial, onDone }: { initial: string; onDone: (v: string | 
 
 export function FileTree() {
   const ws = useWorkspace();
-  const reduce = useReducedMotion();
   const [expanded, setExpanded] = useState<Set<string>>(new Set(["d1"]));
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(null);
@@ -50,9 +49,8 @@ export function FileTree() {
     setDraft({ parentId, type });
   };
 
-  const rowAnim = reduce
-    ? {}
-    : { initial: { opacity: 0, x: -8, height: 0 }, animate: { opacity: 1, x: 0, height: "auto" }, exit: { opacity: 0, x: -8, height: 0 }, transition: spring };
+  // Avoid layout measurements on every file switch; CPU/GPU stalls can block clicks.
+  const rowAnim = {};
 
   const renderLevel = (pid: string | null, depth: number) => (
     <AnimatePresence initial={false}>
@@ -74,7 +72,7 @@ export function FileTree() {
         const isOpen = expanded.has(n.id);
         const active = ws.activeId === n.id;
         return (
-          <motion.div key={n.id} layout={!reduce} {...rowAnim} className="overflow-hidden">
+          <motion.div key={n.id} {...rowAnim} className="overflow-hidden">
             <div
               onClick={() => (n.type === "folder" ? toggle(n.id) : ws.open(n.id))}
               onDoubleClick={() => setEditing(n.id)}
@@ -131,10 +129,7 @@ export function FileTree() {
                 {isOpen && (
                   <motion.div
                     key="kids"
-                    initial={reduce ? false : { height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={reduce ? {} : { height: 0, opacity: 0 }}
-                    transition={spring}
+                    initial={false}
                     className="overflow-hidden"
                   >
                     {renderLevel(n.id, depth + 1)}

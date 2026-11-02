@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Node = { id: string; name: string; type: "file" | "folder"; parentId: string | null; content?: string | undefined };
 export type LogLine = { id: number; time: string; text: string; kind: "out" | "info" | "warn" | "error" };
@@ -36,7 +36,11 @@ const initial: Node[] = [
   { id: "f4", name: "strings.lua", type: "file", parentId: "d1", content: 'local M = {}\n\nfunction M.trim(s)\n    return (s:gsub("^%s*(.-)%s*$", "%1"))\nend\n\nreturn M' },
 ];
 
+const WORKSPACE_STORAGE_KEY = "noethara-local-workspace-v1";
 let seq = 100;
+const getNodeId = () => typeof crypto !== "undefined" && "randomUUID" in crypto
+  ? `n-${crypto.randomUUID()}`
+  : `n-${Date.now()}-${seq++}`;
 const now = () => new Date().toTimeString().slice(0, 8);
 
 function useWorkspaceState() {
@@ -44,6 +48,48 @@ function useWorkspaceState() {
   const [openTabs, setOpenTabs] = useState<string[]>(["f1", "f2"]);
   const [activeId, setActiveId] = useState<string | null>("f1");
   const [logs, setLogs] = useState<LogLine[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+      if (saved) {
+        const data: unknown = JSON.parse(saved);
+        if (data && typeof data === "object" && "nodes" in data && Array.isArray(data.nodes)) {
+          const entries = data.nodes as Node[];
+          if (entries.length > 0 && entries.length < 1000 &&
+              entries.every((n) => n && typeof n.id === "string" && typeof n.name === "string" &&
+                (n.type === "folder" || n.type === "file") &&
+                (n.content === undefined || (typeof n.content === "string" && n.content.length <= 1_500_000)))) {
+            setNodes(entries);
+            const valid = new Set(entries.filter((n) => n.type === "file").map((n) => n.id));
+            const opened = "openTabs" in data && Array.isArray(data.openTabs)
+              ? data.openTabs.filter((id: unknown): id is string => typeof id === "string" && valid.has(id))
+              : [];
+            setOpenTabs(opened);
+            const id = "activeId" in data ? data.activeId : null;
+            setActiveId(typeof id === "string" && valid.has(id) ? id : (opened[0] ?? null));
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("Could not restore workspace; using defaults", error);
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({ nodes, openTabs, activeId }));
+      } catch (error) {
+        console.warn("Could not save workspace", error);
+      }
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [nodes, openTabs, activeId, hydrated]);
 
   const open = (id: string) => {
     setOpenTabs((t) => (t.includes(id) ? t : [...t, id]));
@@ -57,7 +103,7 @@ function useWorkspaceState() {
     });
   };
   const create = (type: Node["type"], parentId: string | null, name: string, content = "") => {
-    const id = `n${seq++}`;
+    const id = getNodeId();
     setNodes((n) => [...n, { id, name, type, parentId, content: type === "file" ? content : undefined }]);
     if (type === "file") open(id);
     return id;
@@ -78,7 +124,7 @@ function useWorkspaceState() {
     });
   };
   const update = (id: string, content: string) => setNodes((n) => n.map((x) => (x.id === id ? { ...x, content } : x)));
-  const log = (text: string, kind: LogLine["kind"] = "out") => setLogs((l) => [...l, { id: seq++, time: now(), text, kind }]);
+  const log = (text: string, kind: LogLine["kind"] = "out") => setLogs((l) => [...l.slice(-499), { id: seq++, time: now(), text, kind }]);
   const clearLogs = () => setLogs([]);
 
   return { nodes, openTabs, activeId, setActiveId, open, closeTab, create, rename, remove, update, logs, log, clearLogs };

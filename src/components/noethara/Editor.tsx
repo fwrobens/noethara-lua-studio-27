@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useRef, type ReactNode } from "react";
 
 const KW = new Set("local function end return if then else elseif for in do while repeat until and or not nil true false break require".split(" "));
 const BUILTIN = /^(print|string|math|os|table|ipairs|pairs|tostring|tonumber|type)$/;
@@ -24,6 +24,14 @@ export function Editor({ value, onChange, onCursorChange }: { value: string; onC
   const pre = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const lines = value.split("\n");
+  const highlightedValue = useDeferredValue(value);
+  const rendered = useMemo(() => {
+    // Keep line highlighting bounded so imported large scripts cannot lock WebView2.
+    if (highlightedValue.length > 180_000) return null;
+    const sourceLines = highlightedValue.split("\n");
+    if (sourceLines.length > 3500) return null;
+    return sourceLines.map((line, i) => <div key={i}>{highlight(line, i)}{"\n"}</div>);
+  }, [highlightedValue]);
   const updateCursor = (textarea: HTMLTextAreaElement) => {
     if (!onCursorChange) return;
     const preceding = textarea.value.slice(0, textarea.selectionStart);
@@ -38,7 +46,7 @@ export function Editor({ value, onChange, onCursorChange }: { value: string; onC
       </div>
       <div className="relative min-w-0 flex-1">
         <pre ref={pre} aria-hidden className={`${cls} pointer-events-none absolute inset-0 overflow-hidden text-foreground`}>
-          {lines.map((l, i) => <div key={i}>{highlight(l, i)}{"\n"}</div>)}
+          {rendered ?? <span>{highlightedValue}</span>}
         </pre>
         <textarea
           aria-label="Code editor"
