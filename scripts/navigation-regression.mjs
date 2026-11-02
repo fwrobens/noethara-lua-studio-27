@@ -34,6 +34,10 @@ try {
   await page.getByRole("tab", { name: "welcome.lua", exact: true }).click({ timeout: 6000 });
   console.log("CLICK: inactive main.lua tab");
   await page.getByRole("tab", { name: "main.lua", exact: true }).click({ timeout: 6000 });
+  console.log("AFTER MAIN CLICK URL", page.url());
+  console.log("AFTER MAIN CLICK TABS", await page.locator('[role="tab"]').evaluateAll(els => els.map(el => ({ label: el.getAttribute('aria-label'), selected: el.getAttribute('aria-selected') }))));
+  console.log("AFTER MAIN CLICK BODY", (await page.locator("body").innerText()).slice(0, 1300));
+  await page.screenshot({ path: "screenshots/01-after-main-click.png", animations: "disabled" });
   await assert.equal(await page.getByRole("textbox", { name: "Code editor" }).count(), 1);
   await page.getByRole("tab", { name: "welcome.lua", exact: true }).click();
 
