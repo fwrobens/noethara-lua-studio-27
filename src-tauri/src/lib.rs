@@ -77,10 +77,51 @@ fn aether_execute(script: String) -> Result<RuntimeResult, String> {
     }
 }
 
+
+#[cfg(windows)]
+fn set_native_window_corners(app: &tauri::App) {
+    use std::ffi::c_void;
+    use tauri::Manager;
+
+    // Windows 11 DWM draws the actual outer OS window corners.
+    // This does not change any inner editor, console, workspace, or dock styles.
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            attribute: u32,
+            value: *const c_void,
+            size: u32,
+        ) -> i32;
+    }
+
+    if let Some(window) = app.get_webview_window("main") {
+        if let Ok(hwnd) = window.hwnd() {
+            let preference: u32 = 2; // DWMWCP_ROUND; 33 = DWMWA_WINDOW_CORNER_PREFERENCE
+            let result = unsafe {
+                DwmSetWindowAttribute(
+                    hwnd.0 as *mut c_void,
+                    33,
+                    &preference as *const u32 as *const c_void,
+                    std::mem::size_of::<u32>() as u32,
+                )
+            };
+            if result != 0 {
+                eprintln!("Native Windows rounded corners not available (HRESULT {result:#x})");
+            }
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
+        .setup(|app| {
+            #[cfg(windows)]
+            set_native_window_corners(app);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![aether_status, aether_execute])
         .run(tauri::generate_context!())
         .expect("error while running Noethara Studio");
