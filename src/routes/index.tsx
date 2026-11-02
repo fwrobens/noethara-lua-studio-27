@@ -210,7 +210,7 @@ function Studio() {
               <Editor
                 value={active.content ?? ""}
                 onChange={(text) => ws.update(active.id, text)}
-                onCursorChange={(line, col) => setCursor({ line, col })}
+                onCursorChange={(line, col) => setCursor((previous) => previous.line === line && previous.col === col ? previous : { line, col })}
               />
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
