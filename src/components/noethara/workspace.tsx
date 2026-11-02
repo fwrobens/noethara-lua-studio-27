@@ -48,6 +48,8 @@ function useWorkspaceState() {
   const [openTabs, setOpenTabs] = useState<string[]>(["f1", "f2"]);
   const [activeId, setActiveId] = useState<string | null>("f1");
   const [logs, setLogs] = useState<LogLine[]>([]);
+  // Connection status belongs to the shared workspace so route changes don't reset it.
+  const [attached, setAttached] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -127,7 +129,7 @@ function useWorkspaceState() {
   const log = (text: string, kind: LogLine["kind"] = "out") => setLogs((l) => [...l.slice(-499), { id: seq++, time: now(), text, kind }]);
   const clearLogs = () => setLogs([]);
 
-  return { nodes, openTabs, activeId, setActiveId, open, closeTab, create, rename, remove, update, logs, log, clearLogs };
+  return { nodes, openTabs, activeId, setActiveId, open, closeTab, create, rename, remove, update, logs, log, clearLogs, attached, setAttached };
 }
 
 type WS = ReturnType<typeof useWorkspaceState>;
