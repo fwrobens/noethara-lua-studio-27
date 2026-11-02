@@ -23,10 +23,17 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1130, height: 720 }, reducedMotion: "no-preference" });
   const errors = [];
-  page.on("pageerror", err => errors.push(err.stack ?? err.message));
+  page.on("pageerror", err => { errors.push(err.stack ?? err.message); console.error("BROWSER PAGE ERROR",err.stack ?? err.message); });
+  page.on("console", msg => { if (msg.type() === "error" || msg.type() === "warn") console.error("BROWSER",msg.type(),msg.text()); });
+  page.on("crash", () => console.error("BROWSER PAGE CRASHED"));
   page.setDefaultTimeout(12000);
   await page.goto(origin, { waitUntil: "domcontentloaded" });
-  await page.getByRole("tab", { name: "main.lua", exact: true }).click();
+  mkdirSync("screenshots", { recursive: true });
+  await page.screenshot({ path: "screenshots/00-before-click.png", animations: "disabled" });
+  console.log("CLICK: active welcome.lua tab");
+  await page.getByRole("tab", { name: "welcome.lua", exact: true }).click({ timeout: 6000 });
+  console.log("CLICK: inactive main.lua tab");
+  await page.getByRole("tab", { name: "main.lua", exact: true }).click({ timeout: 6000 });
   await assert.equal(await page.getByRole("textbox", { name: "Code editor" }).count(), 1);
   await page.getByRole("tab", { name: "welcome.lua", exact: true }).click();
 
