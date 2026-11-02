@@ -801,68 +801,14 @@ body { background-image: none; }
   .nd-detail-footer { padding-inline: 12px; }
 }
 
-
-/* Desktop stability and soft-rounding: use compositor-friendly native shadows
-   instead of expensive animated drop-shadow filters and hard polygon clipping.
-   The angular motif stays in the tabs, action buttons, and detail cards. */
+/* Reduce compositor load without changing original cut-edge component shapes. */
 .nd-panel-shadow {
   filter: none;
-  box-shadow:
-    0 12px 25px -13px oklch(0 0 0 / 62%),
-    0 3px 10px -6px oklch(0 0 0 / 42%);
-  border-radius: 14px;
+  box-shadow: 0 12px 25px -13px oklch(0 0 0 / 62%),
+              0 3px 10px -6px oklch(0 0 0 / 42%);
 }
-.nd-sidebar-frame,
-.nd-editor-frame,
-.nd-console-frame {
-  will-change: auto;
-  border-radius: 14px;
-}
-.nd-sidebar,
-.nd-editor-shell,
-.nd-console-shell {
-  border-radius: 13px;
-  clip-path: none;
-}
-.nd-dock,
-.nd-dock::before {
-  clip-path: none;
-  border-radius: 12px;
-}
-.nd-dock {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: 0 12px 28px -13px oklch(0 0 0 / 65%);
-}
-.nd-cut-button,
-.nd-cut-icon,
-.nd-dock-handle {
-  clip-path: none;
-  border-radius: 7px;
-}
-.nd-file-tabs .cut-tab,
-.nd-file-tabs .editor-tab-surface {
-  border-radius: 9px 9px 3px 3px;
-}
-.nd-sidebar::after,
-.nd-editor-shell::after,
-.nd-console-shell::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  width: 16px;
-  height: 16px;
-  right: 0;
-  top: 0;
-  opacity: .35;
-  background: linear-gradient(135deg, transparent 48%, var(--primary) 50%, transparent 54%);
-}
-.nd-sidebar,
-.nd-editor-shell,
-.nd-console-shell { position: relative; }
+.nd-sidebar-frame, .nd-editor-frame, .nd-console-frame { will-change: auto; }
+.nd-dock { backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) {
-  .nd-dock,
-  .nd-panel-shadow,
   .nd-file-tabs * { transition-duration: 0.01ms !important; }
 }
