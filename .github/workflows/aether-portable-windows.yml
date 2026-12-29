@@ -1,0 +1,82 @@
+name: Aether Studio portable Windows ZIP
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/aether-native-luau-runtime]
+    paths:
+      - ".github/workflows/aether-portable-windows.yml"
+      - "native/AetherAPI/**"
+      - "src/**"
+      - "src-tauri/**"
+      - "package.json"
+      - "vite.desktop.config.ts"
+jobs:
+  portable:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install frontend dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Build and test native Luau DLL
+        shell: pwsh
+        run: |
+          cmake -S native/AetherAPI -B build/aether -A x64
+          cmake --build build/aether --config Release --parallel 4
+          ctest --test-dir build/aether -C Release --output-on-failure
+      - name: Generate Tauri app icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/icons | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $bitmap = New-Object System.Drawing.Bitmap(256,256)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.Clear([System.Drawing.Color]::FromArgb(22,22,28))
+          $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(110,190,255))
+          $font = New-Object System.Drawing.Font('Arial',130,[System.Drawing.FontStyle]::Bold,[System.Drawing.GraphicsUnit]::Pixel)
+          $graphics.DrawString('N',$font,$brush,65,44)
+          $bitmap.Save('src-tauri/icons/icon.png',[System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $brush.Dispose(); $font.Dispose(); $bitmap.Dispose()
+          npx tauri icon src-tauri/icons/icon.png -o src-tauri/icons
+      - name: Build Windows Tauri app
+        run: npx tauri build --bundles nsis
+      - name: Assemble portable ZIP payload
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem 'src-tauri/target/release' -File -Filter '*.exe' | Where-Object { $_.Name -notmatch '(?i)(setup|install|uninstall)' } | Select-Object -First 1
+          if (-not $exe) { throw "No compiled Tauri desktop executable in target/release" }
+          $dll = 'build/aether/Release/AetherAPI.dll'
+          if (-not (Test-Path $dll)) { throw 'AetherAPI.dll build missing' }
+          New-Item -ItemType Directory -Force 'dist-portable' | Out-Null
+          Copy-Item $exe.FullName 'dist-portable/'
+          Copy-Item $dll 'dist-portable/AetherAPI.dll'
+          @'
+          AETHER / NOETHARA — WINDOWS LOCAL LUAU TEST APP
+          ==================================================
+          1. Extract every file in this ZIP into the same directory.
+          2. Open the Noethara Studio EXE.
+          3. Click Attach to connect to the *local Luau VM DLL*.
+          4. Type: print("Aether works", 2 + 3)
+          5. Click Execute. The console should show "Aether works    5".
+          Windows WebView2 runtime may be required.
+          This package does NOT attach to Roblox or your game's process,
+          and does NOT run scripts inside Roblox or your game.
+          Never test unknown ScriptBlox scripts with this developer preview.
+          '@ | Set-Content -Path 'dist-portable/READ-ME-FIRST.txt'
+          $files = Get-ChildItem 'dist-portable' -File
+          if ($files.Count -lt 3) { throw 'Portable package is incomplete' }
+          Get-ChildItem 'dist-portable' | Format-Table Name,Length
+      - name: Upload portable app ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-Noethara-Studio-Portable-Windows-x64
+          path: dist-portable/
+          if-no-files-found: error
